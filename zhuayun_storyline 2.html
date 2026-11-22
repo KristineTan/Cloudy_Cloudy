@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>抓云 · Catch a Cloud</title>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#7fa9dc;font-family:Nunito,system-ui,sans-serif;color:#3d5a85}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#gl,#fx{pointer-events:none}
+#bg{touch-action:none;cursor:grab}
+#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#3f7fcb,#8fbbea 60%,#e3eef8);transition:opacity .9s}
+#intro.hide{opacity:0;pointer-events:none}
+.card{text-align:center;padding:24px;max-width:480px;color:#fff}
+h1{font-family:'ZCOOL KuaiLe',Nunito,sans-serif;font-weight:400;font-size:clamp(72px,11vw,124px);margin:0;line-height:1;text-shadow:0 8px 30px rgba(20,50,110,.35)}
+.sub{font-size:22px;font-weight:800;margin:10px 0 18px}
+.card p{font-size:17px;line-height:1.5;margin:0 0 26px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
+button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;min-height:48px}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.primary{background:#fff;color:#3d6db0;box-shadow:0 10px 28px rgba(20,50,110,.3);transition:transform .2s}
+.primary:hover{transform:translateY(-2px) scale(1.03)}
+.ghost{background:none;color:#fff;text-decoration:underline;font-weight:600}
+.privacy{font-size:13px;opacity:.85;margin-top:18px}
+#hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(255,255,255,.8);backdrop-filter:blur(10px);padding:12px 24px;border-radius:999px;font-weight:600;font-size:16px;transition:opacity 1.4s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#hint.hide{opacity:0}
+#note{position:fixed;bottom:16px;left:16px;max-width:60vw;background:rgba(255,255,255,.8);backdrop-filter:blur(8px);color:#3d5a85;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600}
+#note:empty{display:none}
+#bar{position:fixed;top:16px;right:16px;display:flex;gap:8px}
+#feel{position:fixed;top:16px;left:16px;display:none;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 150px);background:rgba(255,255,255,.74);backdrop-filter:blur(10px);padding:8px 10px 8px 18px;border-radius:999px;font-size:17px;font-weight:600;color:#3d5a85;box-shadow:0 6px 20px rgba(30,50,90,.14)}
+#feel.show{display:flex}
+#blank{background:none;padding:2px 6px;min-height:34px;border-radius:8px;font-size:17px;font-weight:800;color:#3d6db0;border-bottom:2px solid #9db6dc;border-radius:0;min-width:84px}
+#opts{display:flex;gap:6px;flex-wrap:wrap}#opts[hidden]{display:none}
+#opts button{font-size:15px;font-weight:700;padding:6px 14px;min-height:36px;background:#fff;color:#3d6db0;box-shadow:0 2px 8px rgba(30,50,90,.12)}
+#opts button:hover,#opts button[aria-pressed=true]{background:#3d6db0;color:#fff}
+#bar button{background:rgba(255,255,255,.72);backdrop-filter:blur(8px);color:#3d6db0;padding:10px 18px;font-size:14px;min-height:40px}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="intro">
+  <div class="card">
+    <h1>抓云</h1>
+    <div class="sub">Catch a cloud</div>
+    <p>Reach up, close your hand around a cloud, and give it a squeeze. Let go and it floats home.</p>
+    <button class="primary" id="go">Turn on camera</button><br>
+    <button class="ghost" id="mouse">Try with a mouse instead</button>
+    <div class="privacy">Your camera never leaves this device. Nothing is recorded or uploaded.</div>
+  </div>
+</div>
+
+<div id="hint" class="hide"></div>
+<div id="note"></div>
+<div id="bar"><button id="snd">Sound on</button></div>
+<div id="feel" role="group" aria-label="How you are feeling"><span>I’m feeling</span><button id="blank" aria-haspopup="true">______</button>
+  <div id="opts"><button data-m="upset">upset</button><button data-m="calm">calm</button><button data-m="happy">happy</button><button data-m="anxious">anxious</button></div></div>
+
+<script type="module">
+{
+const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const MAXC = 6;            // max clouds the shader handles
+let GL_SCALE = 0.5;        // clouds are soft, so render at half resolution (drops further on slow laptops)
+const note = t => { document.getElementById('note').textContent = t; };
+
+const bg = document.getElementById('bg'), bx = bg.getContext('2d');
+const fx = document.getElementById('fx'), fxx = fx.getContext('2d');
+const glc = document.getElementById('gl');
+const hintEl = document.getElementById('hint');
+let W, H, dpr, U;
+
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const video = document.createElement('video'); video.playsInline = true; video.muted = true;
+let mode = null, landmarker = null, lastVT = -1, caughtOnce = false;
+
+function setHint(t, autoHide){
+  hintEl.textContent = t; hintEl.classList.remove('hide');
+  clearTimeout(setHint.t);
+  if (autoHide) setHint.t = setTimeout(() => hintEl.classList.add('hide'), autoHide);
+}
+
+/* ================= tileable 3D cloud noise (Perlin-Worley) ================= */
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let NOISE = null; const getNoise = () => NOISE || (NOISE = makeNoise(64));
+function makeNoise(N){
+  const R = rng(11), n3 = N * N * N;
+  const wrap = (i, m) => ((i % m) + m) % m;
+  function worley(cells){
+    const pts = new Float32Array(cells ** 3 * 3); for (let i = 0; i < pts.length; i++) pts[i] = R();
+    const out = new Float32Array(n3), cs = N / cells;
+    for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+      const fx = (x + .5) / cs, fy = (y + .5) / cs, fz = (z + .5) / cs;
+      const cx = Math.floor(fx), cy = Math.floor(fy), cz = Math.floor(fz);
+      let md = 9;
+      for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+        const ix = cx + dx, iy = cy + dy, iz = cz + dz;
+        const k = (wrap(iz, cells) * cells * cells + wrap(iy, cells) * cells + wrap(ix, cells)) * 3;
+        const px = ix + pts[k] - fx, py = iy + pts[k + 1] - fy, pz = iz + pts[k + 2] - fz;
+        const d = px * px + py * py + pz * pz; if (d < md) md = d;
+      }
+      out[(z * N + y) * N + x] = Math.min(1, Math.sqrt(md));
+    }
+    return out;
+  }
+  function value(p){
+    const lat = new Float32Array(p ** 3); for (let i = 0; i < lat.length; i++) lat[i] = R();
+    const L = (x, y, z) => lat[(wrap(z, p) * p + wrap(y, p)) * p + wrap(x, p)];
+    const sm = t => t * t * (3 - 2 * t), out = new Float32Array(n3), cs = N / p;
+    for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+      const fx = x / cs, fy = y / cs, fz = z / cs, ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz);
+      const u = sm(fx - ix), v = sm(fy - iy), w = sm(fz - iz);
+      const a = L(ix,iy,iz)   + (L(ix+1,iy,iz)   - L(ix,iy,iz))   * u, b = L(ix,iy+1,iz)   + (L(ix+1,iy+1,iz)   - L(ix,iy+1,iz))   * u;
+      const c = L(ix,iy,iz+1) + (L(ix+1,iy,iz+1) - L(ix,iy,iz+1)) * u, d = L(ix,iy+1,iz+1) + (L(ix+1,iy+1,iz+1) - L(ix,iy+1,iz+1)) * u;
+      const e = a + (b - a) * v, f = c + (d - c) * v;
+      out[(z * N + y) * N + x] = e + (f - e) * w;
+    }
+    return out;
+  }
+  const w1 = worley(4), w2 = worley(8), w3 = worley(16), v1 = value(4), v2 = value(8), v3 = value(16);
+  const raw = new Float32Array(n3); let mn = 9, mx = -9;
+  for (let i = 0; i < n3; i++){
+    const wf = .625 * (1 - w1[i]) + .25 * (1 - w2[i]) + .125 * (1 - w3[i]);
+    const vf = (.57 * v1[i] + .29 * v2[i] + .14 * v3[i]);
+    const r = wf * .7 + vf * .45; raw[i] = r; if (r < mn) mn = r; if (r > mx) mx = r;
+  }
+  const out = new Uint8Array(n3);
+  for (let i = 0; i < n3; i++) out[i] = Math.round((raw[i] - mn) / (mx - mn) * 255);
+  return out;
+}
+
+/* ================= WebGL2 volumetric cloud renderer ================= */
+const gl = glc.getContext('webgl2', {premultipliedAlpha: true, alpha: true, antialias: false});
+const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+const FS = `#version 300 es
+precision highp float; precision highp sampler3D;
+uniform sampler3D uN; uniform vec2 uRes; uniform float uT; uniform int uCount; uniform vec3 uAmb; uniform vec4 uLight; // sun colour + ambient strength (story) // average room colour from the camera
+uniform vec4 uC[${MAXC}];      // center x,y (px, top-left), radius px, seed
+uniform vec4 uS[${MAXC}];      // stretch x, stretch y, squeeze, rain-darkness
+uniform vec4 uD[${MAXC * 4}];  // 4 finger dents per cloud: x,y (cloud units, y up), depth, radius²
+uniform vec4 uP[${MAXC * 3}];  // 3 top billows per cloud: x,y,z,r
+out vec4 o;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+float shape(vec3 p, int i){
+  float s = 1.0 - length(p * vec3(0.8, 1.55, 1.15));
+  for (int k = 0; k < 3; k++){
+    vec4 b = uP[i * 3 + k];
+    float e = 1.0 - length(p - b.xyz) / b.w;
+    s = max(s, e) + 0.06 * clamp(1.0 - abs(s - e) * 4.0, 0.0, 1.0); // soft union
+  }
+  return s - (1.0 - smoothstep(-0.62, -0.34, p.y)) * 1.6;           // flat cumulus base
+}
+float dens(vec3 p, int i, bool detail){
+  vec4 C = uC[i], S = uS[i];
+  vec3 q = p / vec3(S.x, S.y, mix(1.0, S.x, 0.7));                  // squash and bulge
+  float s = shape(q, i);
+  if (s < -0.3) return 0.0;
+  vec3 drift = vec3(uT * 0.010, uT * 0.003, uT * 0.006);
+  float n = textureLod(uN, q * 0.42 + vec3(C.w * 0.37, C.w * 0.11, C.w * 0.23) + drift, 0.0).r;
+  float d = s * 1.15 + (n - 0.5) * mix(0.95, 0.35, clamp(s * 2.2, 0.0, 1.0)); // wispy edges, reliably dense core
+  if (detail){
+    float hf = textureLod(uN, q * 1.55 + vec3(C.w * 0.5, uT * 0.018, 0.0), 0.0).r;
+    d -= (1.0 - clamp(d * 3.0, 0.0, 1.0)) * (1.0 - hf) * 0.42;      // wispy, cauliflower edges
+  }
+  for (int k = 0; k < 4; k++){ vec4 D = uD[i * 4 + k]; vec2 g = p.xy - D.xy; d -= D.z * exp(-dot(g, g) / D.w); } // fingers sinking in
+  return clamp(d, 0.0, 1.0) * (1.0 + S.z * 0.9);                      // squeezed = denser
+}
+
+void main(){
+  vec2 fc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec3 col = vec3(0.0); float alpha = 0.0;
+  vec3 L = normalize(vec3(-0.45, 0.8, 0.45));
+  for (int i = 0; i < ${MAXC}; i++){
+    if (i >= uCount) break;
+    vec4 C = uC[i], S = uS[i];
+    vec2 lp = (fc - C.xy) / C.z; lp.y = -lp.y;
+    if (abs(lp.x) > 1.75 * S.x || lp.y > 1.25 * S.y || lp.y < -0.8 * S.y) continue;
+    const int STEPS = 30; float dz = 2.4 / float(STEPS);
+    float z0 = 1.2 - hash(fc + fract(uT)) * dz;
+    float T = 1.0; vec3 acc = vec3(0.0);
+    for (int k = 0; k < STEPS; k++){
+      vec3 p = vec3(lp, z0 - float(k) * dz);
+      float d = dens(p, i, true);
+      if (d > 0.004){
+        float ld = 0.0;
+        for (int j = 1; j <= 4; j++) ld += dens(p + L * float(j) * 0.13, i, false);
+        float sh = exp(-ld * 0.95);
+        float powder = 1.0 - exp(-d * 5.0);
+        vec3 sun = uLight.rgb;
+        float up = clamp(p.y * 0.7 + 0.55, 0.0, 1.0);
+        vec3 room = mix(uAmb * 0.7, uAmb * 1.05 + 0.1, up);                 // shadows take on the room's light
+        vec3 sky = mix(mix(vec3(0.5, 0.53, 0.6), vec3(0.86, 0.89, 0.96), up), room, 0.55);
+        float lum = dot(uAmb, vec3(0.3, 0.59, 0.11));
+        vec3 c = (sun * mix(vec3(1.0), uAmb / max(lum, 0.05), 0.18)) * sh * mix(0.55, 1.0, powder) * mix(0.8, 1.05, lum) + sky * 0.5 * uLight.a;
+        c = mix(c, c * vec3(1.0, 0.9, 0.93), S.z * 0.4);             // faint rosy warmth when squeezed
+        c = mix(c, c * vec3(0.55, 0.58, 0.64), S.w);                // grey rain cloud when wrung
+        float a = 1.0 - exp(-d * dz * 10.0);
+        acc += T * a * c; T *= 1.0 - a;
+        if (T < 0.02) break;
+      }
+    }
+    float ca = 1.0 - T;
+    col = acc + col * (1.0 - ca); alpha = ca + alpha * (1.0 - ca);  // later clouds sit in front
+  }
+  o = vec4(col, alpha);
+}`;
+
+let prog, loc = {};
+function sh(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function initGL(){
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  for (const n of ['uN','uRes','uT','uCount','uC','uS','uD','uP','uAmb','uLight']) loc[n] = gl.getUniformLocation(prog, n);
+  const N = 64, tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, N, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, getNoise());
+  for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.uniform1i(loc.uN, 0);
+}
+let glOK = !!gl;
+if (glOK){ try { initGL(); } catch(e){ console.error(e); glOK = false; } }
+glc.addEventListener('webglcontextlost', e => { e.preventDefault(); glOK = false; useCPU('Your graphics card needed a break, so the clouds switched to backup mode.'); });
+
+function resize(){
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; U = Math.min(W, H) / 800;
+  for (const [c, x] of [[bg, bx], [fx, fxx]]){ c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr,0,0,dpr,0,0); }
+  glc.width = Math.round(W * GL_SCALE); glc.height = Math.round(H * GL_SCALE);
+}
+addEventListener('resize', resize); resize();
+
+/* ================= sound: synthesized, no files (calm, healing palette) =================
+   Everything plays through one soft room (a generated reverb) and a gentle compressor, so no sound pokes out.
+   All pitched sounds come from a pentatonic scale, so nothing ever clashes with the background. */
+let ac = null, master = null, dry = null, wetIn = null, noiseBuf = null, whiteBuf = null, soundOn = true;
+const VOL = .85;
+const PENTA   = [220, 246.94, 277.18, 329.63, 369.99];   // A major pentatonic
+const PENTA_M = [220, 261.63, 293.66, 329.63, 392];      // A minor pentatonic, for gloomy skies
+function scaleNote(deg, oct = 0){
+  const s = story.state === 'gloomy' ? PENTA_M : PENTA, n = s.length;
+  return s[((deg % n) + n) % n] * 2 ** (Math.floor(deg / n) + oct);
+}
+function initAudio(){
+  if (ac){ if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0;
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = .02; comp.release.value = .4;
+    const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 9000;   // nothing harsh up top
+    master.connect(comp).connect(soft).connect(ac.destination);
+    master.gain.setTargetAtTime(soundOn ? VOL : 0, ac.currentTime, .8);                     // the world fades in
+    dry = ac.createGain(); dry.connect(master);
+    wetIn = ac.createGain();
+    const verb = ac.createConvolver(); verb.buffer = makeImpulse(4.2);
+    const wetOut = ac.createGain(); wetOut.gain.value = .55;
+    wetIn.connect(verb).connect(wetOut).connect(master);
+    const len = ac.sampleRate * 2;
+    noiseBuf = ac.createBuffer(1, len, ac.sampleRate); whiteBuf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0), w = whiteBuf.getChannelData(0); let b = 0;
+    for (let i = 0; i < len; i++){ b = (b + .02 * (Math.random()*2-1)) / 1.02; d[i] = b * 3.5; w[i] = (Math.random()*2-1) * .5; }
+    ambient();
+  } catch(e) { console.error(e); ac = null; }
+}
+function makeImpulse(sec){   // a big, soft, dark room
+  const len = ac.sampleRate * sec | 0, b = ac.createBuffer(2, len, ac.sampleRate), fade = ac.sampleRate * .012;
+  for (let ch = 0; ch < 2; ch++){
+    const d = b.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < len; i++){
+      const t = i / len; lp += ((Math.random()*2-1) - lp) * (.5 - .42 * t);   // darker as it fades
+      d[i] = lp * Math.pow(1 - t, 2.6) * Math.min(1, i / fade);
+    }
+  }
+  return b;
+}
+// send a sound to the speakers: dry + a share into the reverb, optionally placed left/right by screen x
+function out(node, wet = .4, x = null){
+  let n = node;
+  if (x != null && ac.createStereoPanner){ const p = ac.createStereoPanner(); p.pan.value = clamp(x / W * 2 - 1, -1, 1) * .6; n.connect(p); n = p; }
+  n.connect(dry);
+  if (wet > 0){ const s = ac.createGain(); s.gain.value = wet; n.connect(s).connect(wetIn); }
+}
+function env(g, t, peak, a, d){ g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function noise(t, dur, rate = 1, white = false){
+  const n = ac.createBufferSource(); n.buffer = white ? whiteBuf : noiseBuf; n.loop = true; n.playbackRate.value = rate;
+  n.start(t, Math.random() * 1.5); if (dur) n.stop(t + dur); return n;
+}
+// a soft glassy bell: a pure tone with two quiet overtones, like a small singing bowl
+function bell(freq, t, vol = .05, decay = 2.6, x = null, wet = .6){
+  const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + decay);
+  [[1, 1], [2, .22], [3.01, .06]].forEach(([m, a]) => {
+    const o = ac.createOscillator(); o.frequency.value = freq * m;
+    const og = ac.createGain(); og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + decay + .1);
+  });
+  out(g, wet, x);
+}
+function exhale(t, vol = .13, x = null){   // a long, falling breath
+  const n = noise(t, 1.4, 1, true);
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .7;
+  f.frequency.setValueAtTime(1100, t); f.frequency.exponentialRampToValueAtTime(320, t + 1.1);
+  const g = ac.createGain(); env(g, t, vol, .15, 1.05);
+  n.connect(f).connect(g); out(g, .35, x);
+}
+
+// catching / poking a cloud: a cushioned pillow sound with a soft note underneath
+function fwump(s = 1, pitch = 1, x = null){
+  if (!ac) return; const t = ac.currentTime;
+  const n = noise(t, .9);
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .4;
+  f.frequency.setValueAtTime(700 * pitch, t); f.frequency.exponentialRampToValueAtTime(170, t + .6);
+  const g = ac.createGain(); env(g, t, .34 * s, .04, .6);
+  n.connect(f).connect(g); out(g, .25, x);
+  const o = ac.createOscillator(); o.frequency.value = scaleNote(Math.random() * 5 | 0);
+  const g2 = ac.createGain(); env(g2, t, .07 * s, .03, 1.1);
+  o.connect(g2); out(g2, .5, x); o.start(t); o.stop(t + 1.3);
+}
+// letting go: an exhale, then one wind-chime note as it floats home
+function puffSound(x = null){
+  if (!ac) return; const t = ac.currentTime;
+  exhale(t, .13, x);
+  bell(scaleNote(5 + (Math.random() * 5 | 0)), t + .08, .045, 2.8, x);
+}
+// wringing out rain: water-drop plinks, always on the scale
+function drip(x = null){
+  if (!ac) return; const t = ac.currentTime, p = scaleNote(10 + (Math.random() * 5 | 0));
+  const o = ac.createOscillator(); o.frequency.setValueAtTime(p * .75, t); o.frequency.exponentialRampToValueAtTime(p, t + .05);
+  const g = ac.createGain(); env(g, t, .05, .004, .22);
+  o.connect(g); out(g, .5, x); o.start(t); o.stop(t + .3);
+}
+// tiny taps as drops land
+let lastPat = 0;
+function patter(x){
+  if (!ac || !soundOn) return; const t = ac.currentTime; if (t - lastPat < .035) return; lastPat = t;
+  const n = noise(t, .08, 1, true);
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.value = 2200 + Math.random() * 2600;
+  const g = ac.createGain(); env(g, t, .05 * (.4 + Math.random() * .6), .002, .05);
+  n.connect(f).connect(g); out(g, .2, x);
+}
+// a dark cloud squeezed clean: the next note of a little rising melody
+const CLEAR = [554.37, 659.25, 739.99, 880, 987.77, 1108.73]; let clearIdx = 0;
+function clearNote(x = null){
+  if (!ac) return; const t = ac.currentTime;
+  exhale(t, .09, x);
+  bell(CLEAR[Math.min(clearIdx++, CLEAR.length - 1)], t + .05, .06, 3.4, x, .7);
+}
+// choosing a feeling: a single soft note that matches it
+function feelChime(m){
+  if (!ac) return;
+  bell({upset: 261.63, anxious: 293.66, calm: 440, happy: 659.25}[m] || 440, ac.currentTime + .05, .04, 3);
+}
+// distant, very soft thunder for 'upset' skies
+function rumble(k){
+  const t = ac.currentTime, n = noise(t, 7, .5);
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 140;
+  const g = ac.createGain(); env(g, t, .22 * k, 1.2, 4.5);
+  n.connect(f).connect(g); out(g, .8, Math.random() * W);
+}
+// the sun arrives: a warm chord blooms, the light hums, and a few chimes fall
+function sunSwell(){
+  if (!ac) return; const t = ac.currentTime;
+  [220, 277.18, 329.63, 440, 554.37, 659.25].forEach((fr, i) => {
+    const o = ac.createOscillator(); o.frequency.value = fr; o.detune.value = (Math.random() - .5) * 8;
+    const g = ac.createGain(); env(g, t + i * .18, .022, 2, 6);
+    o.connect(g); out(g, .7); o.start(t + i * .18); o.stop(t + i * .18 + 8.5);
+  });
+  const n = noise(t, 3.4);
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .6;
+  f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(2400, t + 2.6);
+  const g = ac.createGain(); env(g, t, .09, 1.4, 1.8);
+  n.connect(f).connect(g); out(g, .4);
+  [659.25, 880, 1108.73, 1318.51].forEach((fr, i) => bell(fr, t + .7 + i * .38, .03, 3.2, W * (.55 + i * .1), .8));
+}
+
+// the background: slowly drifting chords that breathe, a soft wind, and layers the story fades in and out
+let music = null, rainGain = null;
+const CHORDS = {
+  calm:  [[110, 164.81, 277.18, 493.88], [92.5, 138.59, 220, 329.63], [146.83, 220, 277.18, 369.99], [164.81, 246.94, 329.63, 440]],
+  gloom: [[110, 164.81, 261.63, 329.63], [87.31, 174.61, 220, 329.63], [146.83, 174.61, 220, 329.63], [82.41, 164.81, 196, 293.66]]
+};
+function loopLayer(src, chain, wet, x){ let n = src; for (const c of chain) n = n.connect(c); const g = ac.createGain(); g.gain.value = 0; n.connect(g); out(g, wet, x); return g; }
+function ambient(){
+  const t = ac.currentTime;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1000; lp.Q.value = .3;
+  const breath = ac.createGain(); breath.gain.value = .75;                     // swells about 6 times a minute,
+  const bl = ac.createOscillator(); bl.frequency.value = .1;                   // the pace of slow, calm breathing
+  const bd = ac.createGain(); bd.gain.value = .25; bl.connect(bd).connect(breath.gain); bl.start(t);
+  const pad = ac.createGain(); pad.gain.value = 0; pad.gain.setTargetAtTime(.05, t, 2);
+  lp.connect(breath).connect(pad); out(pad, .7);
+  music = {lp, pad, set: 'calm', idx: 0, next: t, voices: [], tick: 0};
+  // wind: low brown noise, gently moving in tone and across the speakers
+  const wf = ac.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 400;
+  const wl = ac.createOscillator(); wl.frequency.value = .08; const wlg = ac.createGain(); wlg.gain.value = 250; wl.connect(wlg).connect(wf.frequency); wl.start(t);
+  const wind = loopLayer(noise(t, 0), [wf], .2); wind.gain.setTargetAtTime(.045, t, 3);
+  if (ac.createStereoPanner){ const wp = ac.createStereoPanner(); const pl = ac.createOscillator(); pl.frequency.value = .03; const pg = ac.createGain(); pg.gain.value = .5; pl.connect(pg).connect(wp.pan); pl.start(t); wind.disconnect(); wind.connect(wp); out(wp, .2); }
+  // rain bed: soft, mid-high noise whose loudness follows how hard it is raining
+  const rb = ac.createBiquadFilter(); rb.type = 'bandpass'; rb.frequency.value = 1800; rb.Q.value = .4;
+  const rl = ac.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 4500;
+  rainGain = loopLayer(noise(t, 0, 1, true), [rb, rl], .3);
+  // touch: an airy sigh while fingers sink into a cloud (deeper press, deeper sigh)
+  music.touchF = ac.createBiquadFilter(); music.touchF.type = 'bandpass'; music.touchF.Q.value = .9; music.touchF.frequency.value = 500;
+  music.touchG = loopLayer(noise(t, 0, 1.3), [music.touchF], .3);
+  // squeeze: a gentle tone that rises as you squeeze harder
+  music.sqO = ac.createOscillator(); music.sqO.frequency.value = 220;
+  const sq2 = ac.createOscillator(); sq2.type = 'triangle'; sq2.frequency.value = 440;
+  const sqMix = ac.createGain(); const sq2g = ac.createGain(); sq2g.gain.value = .25;
+  music.sqO.connect(sqMix); sq2.connect(sq2g).connect(sqMix);
+  const sqf = ac.createBiquadFilter(); sqf.type = 'lowpass'; sqf.frequency.value = 1200;
+  music.sq2 = sq2; music.sqG = loopLayer(sqMix, [sqf], .5); music.sqO.start(t); sq2.start(t);
+  // anxious: two close notes that shimmer restlessly, and settle as the dark clouds clear
+  const a1 = ac.createOscillator(), a2 = ac.createOscillator(); a1.type = a2.type = 'triangle'; a1.frequency.value = 587.33; a2.frequency.value = 591.6;
+  const am = ac.createGain(); a1.connect(am); a2.connect(am);
+  const af = ac.createBiquadFilter(); af.type = 'lowpass'; af.frequency.value = 1500;
+  music.anxG = loopLayer(am, [af], .6); a1.start(t); a2.start(t);
+}
+function nextChord(){
+  const t = ac.currentTime, set = CHORDS[music.set], ch = set[music.idx++ % set.length];
+  for (const v of music.voices){ v.g.gain.setTargetAtTime(0, t, 2.5); v.o.forEach(o => o.stop(t + 15)); }   // old chord melts away
+  music.voices = ch.map((f, i) => {
+    const g = ac.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(i === 0 ? .16 : .12, t, 2.5);
+    const o = [-5, 5].map((c, k) => { const o = ac.createOscillator(); o.type = k ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = c + (Math.random() - .5) * 4; o.connect(g); o.start(t); return o; });
+    g.connect(music.lp); return {g, o};
+  });
+  music.next = t + 14 + Math.random() * 6;
+}
+let thunderAt = 0, sparkAt = 0;
+function setMusic(m){
+  if (!music) return; const t = ac.currentTime, set = m === 'gloom' ? 'gloom' : 'calm';
+  if (set !== music.set){ music.set = set; music.idx = 0; music.next = Math.min(music.next, t + .8); }
+  music.lp.frequency.cancelScheduledValues(t); music.pad.gain.cancelScheduledValues(t);
+  if (m === 'calm'){ music.lp.frequency.setTargetAtTime(1000, t, 2); music.pad.gain.setTargetAtTime(.05, t, 2); }
+  if (m === 'gloom'){ music.lp.frequency.setTargetAtTime(560, t, 2); music.pad.gain.setTargetAtTime(.04, t, 2); clearIdx = 0; thunderAt = t + 6; }
+  if (m === 'sun'){
+    music.lp.frequency.setTargetAtTime(1800, t, 1.5); music.pad.gain.setTargetAtTime(.065, t, 1.5); sparkAt = t + 2.5;
+    music.lp.frequency.setTargetAtTime(1100, t + 12, 4); music.pad.gain.setTargetAtTime(.05, t + 12, 4);
+  }
+}
+// called every frame: keeps the living layers in step with what is happening on screen
+function audioTick(){
+  if (!ac || !music || (music.tick++ % 4)) return; const t = ac.currentTime;
+  if (t >= music.next) nextChord();
+  rainGain.gain.setTargetAtTime(clamp(drops.length / 260, 0, 1) * .12, t, .35);
+  let hov = 0, sq = 0; for (const c of clouds){ hov = Math.max(hov, c.hover); if (c.held) sq = Math.max(sq, c.sq); }
+  const touch = clamp(touchGlow.length / 6, 0, 1) * .9 + (mode === 'mouse' ? hov * .3 : 0);
+  music.touchG.gain.setTargetAtTime(.08 * touch, t, .15); music.touchF.frequency.setTargetAtTime(420 + 900 * touch, t, .2);
+  music.sqG.gain.setTargetAtTime(.035 * Math.pow(sq, 1.5), t, .2);
+  music.sqO.frequency.setTargetAtTime(220 * (1 + .5 * sq), t, .4); music.sq2.frequency.setTargetAtTime(440 * (1 + .5 * sq), t, .4);
+  music.anxG.gain.setTargetAtTime(story.mood === 'anxious' ? .02 * story.gloom : 0, t, .8);
+  if (story.mood === 'upset' && story.gloom > .4 && thunderAt && t > thunderAt){ rumble(story.gloom); thunderAt = t + 20 + Math.random() * 20; }
+  if (story.state === 'sunshine' && story.t < 18 && sparkAt && t > sparkAt){ bell(scaleNote(10 + (Math.random() * 6 | 0)), t, .022, 3, Math.random() * W, .8); sparkAt = t + 1.5 + Math.random() * 3; }
+}
+document.getElementById('snd').onclick = e => {
+  initAudio(); soundOn = !soundOn;
+  if (master) master.gain.setTargetAtTime(soundOn ? VOL : 0, ac.currentTime, .4);   // fade, never cut
+  e.target.textContent = soundOn ? 'Sound on' : 'Sound off';
+};
+
+/* ================= clouds ================= */
+const clouds = [], drops = [];
+const TIPS = [4, 8, 12, 16, 20];
+function makeCloud(x, y, R){
+  const seed = Math.random() * 40;
+  const billows = [0, 1, 2].map(k => {
+    const side = k - 1;
+    return [side * .55 + (Math.random() - .5) * .3, .16 + Math.random() * .22 - Math.abs(side) * .08, (Math.random() - .5) * .3, .5 + Math.random() * .18 - Math.abs(side) * .08];
+  });
+  return {x, y, vx: 0, vy: 0, R, seed, billows, home: y, sq: 0, sqx: 0, w: 0, wv: 0, hover: 0, held: null,
+          ox: 0, oy: 0, phase: Math.random() * 6.28, wring: 0, dark: 0, dents: [], sx: 1, sy: 1, lastBump: 0};
+}
+const bandY = R => Math.max(R * .95 + 12, H * (.17 + Math.random() * .12));
+function spawn(){
+  clouds.length = 0; const n = W >= 1700 ? 5 : 4;
+  for (let i = 0; i < n; i++){
+    const R = (135 + Math.random() * 40) * U;
+    const y = Math.max(R * .95 + 12, H * (i % 2 ? .34 : .19) + (Math.random() - .5) * 30 * U);
+    clouds.push(makeCloud(W * (i + .5) / n + (Math.random() - .5) * 40 * U, y, R));
+  }
+}
+spawn();
+
+// How deep a screen point sits inside a cloud's visible body (0 = surface, 1 = core); -1 if outside.
+function depthIn(c, x, y, pad = 1){
+  const lx = (x - c.x) / (c.R * c.sx), ly = -(y - c.y) / (c.R * c.sy);
+  const ex = lx / (1.3 * pad), ey = (ly - .15) / (.78 * pad), d = ex * ex + ey * ey;
+  return d < 1 ? 1 - Math.sqrt(d) : -1;
+}
+function cloudAt(x, y, pad = 1){
+  let best = null, bp = -1;
+  for (const c of clouds){ if (c.held) continue; const p = depthIn(c, x, y, pad); if (p > bp){ bp = p; best = c; } }
+  return best;
+}
+// fingertip dents, in the cloud's own units; they fill back in slowly (memory foam)
+function addDent(c, x, y, depth, rad){
+  const lx = (x - c.x) / c.R, ly = -(y - c.y) / c.R;
+  let near = c.dents.find(d => Math.hypot(d.x - lx, d.y - ly) < .22);
+  if (near){ near.x += (lx - near.x) * .5; near.y += (ly - near.y) * .5; near.z = Math.max(near.z, depth); near.r = rad; return; }
+  if (c.dents.length < 4){ c.dents.push({x: lx, y: ly, z: depth, r: rad}); return; }
+  const weakest = c.dents.reduce((a, b) => a.z < b.z ? a : b);
+  if (weakest.z < depth) Object.assign(weakest, {x: lx, y: ly, z: depth, r: rad});
+}
+function grab(h, c, ax, ay){
+  if (!c || c.held) return;
+  c.held = h; h.cloud = c; c.ox = c.x - ax; c.oy = c.y - ay;
+  c.wv += 7; fwump(.9, .9 + Math.random() * .25, c.x);
+  if (!caughtOnce){ caughtOnce = true; setHint(mode === 'cam' ? 'Squeeze tighter to wring out rain. Open your hand to let go' : 'Hold longer to squeeze harder. Release to let it go', 6000); }
+}
+function release(h){
+  const c = h.cloud; if (!c) return;
+  c.held = null; h.cloud = null; c.wv -= 5; puffSound(c.x);
+  c.freeFrom = h; c.freeUntil = performance.now() + 1500;          // ignore the hand that just let go
+  const dx = c.x - (h.ax ?? h.x), dy = c.y - (h.ay ?? h.y) - c.R * .3, dl = Math.hypot(dx, dy) || 1;
+  c.vx += dx / dl * 90 * U; c.vy += dy / dl * 90 * U - 70 * U;       // little puff up and away from the palm
+  c.vx = clamp(c.vx * 1.15, -1000 * U, 1000 * U); c.vy = clamp(c.vy * 1.15, -800 * U, 800 * U);   // carries your throw
+  c.home = Math.max(c.R * .95 + 12, Math.min(c.y, bandY(c.R)));
+}
+
+/* ================= hands (camera): all 21 points per hand ================= */
+let hands = [];
+function mapPt(l){
+  const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh);
+  const dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  return {x: W - (ox + l.x * dw), y: oy + l.y * dh};
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function openness(p){ const pl = dist(p[0], p[9]) || 1; return [8, 12, 16, 20].reduce((s, i) => s + dist(p[i], p[0]), 0) / 4 / pl; }
+// a finger is curled when its tip is closer to the wrist than its middle joint (works at any angle)
+function curledCount(p){ return [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([t, j]) => dist(p[t], p[0]) < dist(p[j], p[0])).length; }
+function pinchRatio(p){ return dist(p[4], p[8]) / (dist(p[0], p[9]) || 1); }
+
+function processHands(res){
+  const now = performance.now();
+  const det = (res.landmarks || []).map(l => {
+    const p = l.map(mapPt), ids = [0, 5, 9, 13, 17];
+    return {p, x: ids.reduce((s, i) => s + p[i].x, 0) / 5, y: ids.reduce((s, i) => s + p[i].y, 0) / 5};
+  });
+  hands.forEach(h => h.seen = false);
+  for (const d of det){
+    let best = null, bd = Infinity;
+    for (const h of hands){ if (h.seen) continue; const dd = Math.hypot(h.x - d.x, h.y - d.y); if (dd < bd){ bd = dd; best = h; } }
+    if (best && bd < 220 * U + 60){
+      const dtd = Math.max(.016, (now - best.tp) / 1000);
+      const np = d.p.map((q, i) => ({x: best.p[i].x + (q.x - best.p[i].x) * .7, y: best.p[i].y + (q.y - best.p[i].y) * .7}));
+      best.v = np.map((q, i) => ({x: (q.x - best.p[i].x) / dtd, y: (q.y - best.p[i].y) / dtd}));
+      best.p = np; best.tp = now; best.seen = true; best.lost = 0;
+      best.x += (d.x - best.x) * .7; best.y += (d.y - best.y) * .7;
+    } else hands.push({p: d.p, v: d.p.map(() => ({x: 0, y: 0})), x: d.x, y: d.y, tp: now, cf: 0, of: 0, wasOpen: false, seen: true, closed: false, cloud: null, lost: 0, s: 0, o: 2});
+  }
+  hands.forEach(h => { if (!h.seen) h.lost++; });
+  hands = hands.filter(h => { if (h.lost > 8){ release(h); return false; } return true; });
+  hands.forEach(h => { if (h.seen) updateGrip(h); });
+}
+function updateGrip(h){
+  const p = h.p; h.o = openness(p); const curled = curledCount(p), pinch = pinchRatio(p);
+  if (h.closed === 'fist') h.minO = Math.min(h.minO ?? h.o, h.o); else h.minO = null;
+  const opening = curled <= 1 || (h.closed === 'fist' && curled <= 2 && h.o > h.minO + .3);
+  if (curled >= 3){ h.cf++; h.of = 0; } else if (opening){ h.of++; h.cf = 0; } else { h.cf = 0; h.of = 0; }
+  if (h.of >= 2) h.wasOpen = true;
+  if (pinch > .5) h.pinchArmed = true;   // a pinch only counts after thumb and finger were clearly apart
+  const pm = {x: (p[4].x + p[8].x) / 2, y: (p[4].y + p[8].y) / 2};
+  if (!h.closed){
+    if (h.cf >= 3 && h.wasOpen){            // fist around a cloud
+      h.closed = 'fist'; h.wasOpen = false;
+      let best = null, score = 0;
+      for (const c of clouds){ if (c.held) continue; let s = 0; for (const q of p){ const d = depthIn(c, q.x, q.y, 1.15); if (d > 0) s += d + .1; } if (s > score){ score = s; best = c; } }
+      if (!best && h.lastTouch && !h.lastTouch.held && performance.now() - h.lastTouchT < 350) best = h.lastTouch;
+      grab(h, best, h.x, h.y);
+    } else if (pinch < .25 && h.pinchArmed && !h.pinchBlock){ // deliberate thumb + index pinch
+      h.pinchArmed = false;
+      const c = cloudAt(pm.x, pm.y, 1.08);
+      if (c){ h.closed = 'pinch'; grab(h, c, pm.x, pm.y); } else h.pinchBlock = true;
+    }
+  } else if (h.closed === 'fist' && h.of >= 2){ h.closed = false; release(h); }
+  else if (h.closed === 'pinch' && pinch > .5){ h.closed = false; release(h); }
+  if (pinch > .5) h.pinchBlock = false;
+  if (h.closed === 'pinch'){ h.ax = pm.x; h.ay = pm.y; } else { h.ax = h.x; h.ay = h.y; }
+  h.s = h.closed === 'fist' ? clamp((1.45 - h.o) / .5, .25, 1) : h.closed === 'pinch' ? .3 : 0;
+}
+
+/* ================= pointer fallback ================= */
+const ptr = {x: -999, y: -999, ax: -999, ay: -999, closed: false, cloud: null, s: 0, t0: 0, active: false, o: 2};
+bg.addEventListener('pointermove', e => { ptr.x = ptr.ax = e.clientX; ptr.y = ptr.ay = e.clientY; ptr.active = true; });
+bg.addEventListener('pointerdown', e => {
+  initAudio(); ptr.x = ptr.ax = e.clientX; ptr.y = ptr.ay = e.clientY; ptr.active = true;
+  ptr.closed = true; ptr.t0 = performance.now(); bg.setPointerCapture(e.pointerId); bg.style.cursor = 'grabbing';
+  grab(ptr, cloudAt(ptr.x, ptr.y, 1.1), ptr.x, ptr.y);
+});
+const up = () => { if (!ptr.closed) return; ptr.closed = false; ptr.s = 0; bg.style.cursor = 'grab'; release(ptr); };
+bg.addEventListener('pointerup', up); bg.addEventListener('pointercancel', up);
+
+/* ================= simulation ================= */
+let touchGlow = [];   // fingertips currently touching a cloud (drawn as soft glows)
+function handContacts(dt){
+  touchGlow = [];
+  for (const c of clouds){ c.touchers = []; c.near = false; }
+  for (const h of hands){
+    if (!h.p || !h.seen && h.lost > 2) continue;
+    for (const c of clouds){
+      let n = 0, vx = 0, vy = 0, maxP = 0, cx = 0, cy = 0;
+      h.p.forEach((q, i) => {
+        if (depthIn(c, q.x, q.y, 1.2) > 0) c.near = true;
+        const pen = depthIn(c, q.x, q.y); if (pen <= 0) return;
+        n++; vx += h.v[i].x; vy += h.v[i].y; cx += q.x; cy += q.y; maxP = Math.max(maxP, pen);
+        if (TIPS.includes(i)){ addDent(c, q.x, q.y, Math.min(.6, .15 + pen * 1.1), .035); touchGlow.push(q); }
+        else if (i === 9 && c.held !== h) addDent(c, q.x, q.y, Math.min(.5, pen), .07);
+      });
+      if (c.freeFrom === h){
+        if (!n || performance.now() > c.freeUntil) c.freeFrom = null;  // free once the hand has left (or after 1.5 s)
+        else continue;
+      }
+      if (!n) continue;
+      c.touchers.push(h); h.lastTouch = c; h.lastTouchT = performance.now();
+      if (c.held === h) continue;
+      vx /= n; vy /= n; cx /= n; cy /= n;
+      // push, never drag: only the part of the hand's motion that moves INTO the cloud is passed on
+      const dx = c.x - cx, dy = c.y - cy, dl = Math.hypot(dx, dy) || 1, nx = dx / dl, ny = dy / dl;
+      const rvx = vx - c.vx, rvy = vy - c.vy, into = rvx * nx + rvy * ny;
+      if (into > 0 && Math.hypot(vx, vy) > 90 * U){
+        const k = Math.min(1, dt * (3 + 14 * maxP));
+        c.vx += rvx * k; c.vy += rvy * k;                                // a slow touch nudges, a flick sends it flying
+      }
+      c.vx += nx * maxP * 260 * U * dt * 4; c.vy += ny * maxP * 260 * U * dt * 4;  // gently gives way from fingers
+      const sp = Math.hypot(vx, vy), now = performance.now();
+      if (now - c.lastBump > 350 && sp > 250 * U){ c.lastBump = now; c.wv += Math.min(6, sp / (200 * U)); fwump(clamp(sp / (1500 * U), .2, .7), 1.1, c.x); }
+    }
+  }
+}
+function step(dt, t){
+  updateStory(dt);
+  if (ptr.closed) ptr.s = clamp((performance.now() - ptr.t0) / 1200, .25, 1);
+  handContacts(dt);
+  if (mode === 'mouse' && ptr.active && !ptr.closed){ const c = cloudAt(ptr.x, ptr.y, 1.1); if (c && depthIn(c, ptr.x, ptr.y, 1.1) > 0) c.near = true; }
+
+  for (const c of clouds){
+    let sqT = 0, sqxT = 0;
+    if (c.held){
+      const h = c.held;
+      c.ox += (c.ox * .35 - c.ox) * Math.min(1, dt * 1.2); c.oy += (c.oy * .35 - c.oy) * Math.min(1, dt * 1.2);
+      const nx = c.x + (h.ax + c.ox - c.x) * Math.min(1, dt * 14), ny = c.y + (h.ay + c.oy - c.y) * Math.min(1, dt * 14);
+      c.vx += ((nx - c.x) / dt - c.vx) * .3; c.vy += ((ny - c.y) / dt - c.vy) * .3;
+      c.x = nx; c.y = ny; sqT = h.s;
+      if (h.s > .7){
+        c.wring += dt;
+        if (c.wring > 1){
+          const n = dt * 70 * (.5 + h.s); for (let k = 0; k < Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); k++) spawnDrop(c, true);
+          if (Math.random() < dt * 1.5) drip(c.x);
+          drainGloom(c, dt, h.s);
+        }
+      } else c.wring = Math.max(0, c.wring - dt * .6);
+    } else {
+      c.wring = Math.max(0, c.wring - dt);
+      c.vx *= Math.exp(-dt * 1.3);
+      c.vx += Math.sin(t * .15 + c.phase) * 3 * U * dt;
+      const tv = clamp((c.home + (c.heavy || 0) * H * .07 - c.y) * .5, -55 * U, 25 * U);   // heavy clouds sag
+      c.vy += (tv - c.vy) * Math.min(1, dt * 1.1);
+      c.x += c.vx * dt; c.y += c.vy * dt;
+      const m = c.R * .9;
+      if (c.x < m){ c.x = m; c.vx = Math.abs(c.vx) * .45; }
+      if (c.x > W - m){ c.x = W - m; c.vx = -Math.abs(c.vx) * .45; }
+      if (c.y < c.R * .7){ c.y = c.R * .7; c.vy = Math.abs(c.vy) * .45; }
+      if (c.y > H - c.R * .4){ c.y = H - c.R * .4; c.vy = -Math.abs(c.vy) * .45; }
+    }
+    // two hands pressing from both sides squeeze it between them
+    if (c.touchers.length >= 2){
+      const [a, b] = c.touchers;
+      sqxT = clamp(1 - Math.abs(a.x - b.x) / (c.R * 2.4), 0, .75);
+      if (sqxT > .25 && c.sqx < .15){ fwump(.7, .85, c.x); c.wv += 4; }
+    }
+    // memory foam: squish quickly, recover slowly
+    c.sq += (sqT - c.sq) * Math.min(1, dt * (sqT > c.sq ? 16 : 1.3));
+    c.sqx += (sqxT - c.sqx) * Math.min(1, dt * (sqxT > c.sqx ? 12 : 1.3));
+    c.wv += (-180 * c.w - 8 * c.wv) * dt; c.w += c.wv * dt;
+    c.hover += ((c.near && !c.held ? 1 : 0) - c.hover) * Math.min(1, dt * 6);
+    c.dark += (Math.max((c.heavy || 0) * .78, clamp((c.wring - .6) * .5, 0, .55) * (story.state === 'gloomy' ? .35 : 1)) - c.dark) * Math.min(1, dt * 2);
+    c.sx = 1 + .26 * c.sq - .38 * c.sqx + .06 * c.w + .04 * c.hover;
+    c.sy = 1 - .32 * c.sq + .28 * c.sqx - .06 * c.w + .04 * c.hover;
+    for (const d of c.dents) d.z *= Math.exp(-dt * 1.1);
+    c.dents = c.dents.filter(d => d.z > .01);
+  }
+  for (const d of drops){
+    d.vy = Math.min(d.vy + 2600 * U * dt, d.term); d.vx = d.vy * WIND;
+    d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.y > d.floor){ d.dead = true; splash(d); }
+  }
+  for (let i = drops.length - 1; i >= 0; i--) if (drops[i].dead) drops.splice(i, 1);
+  for (const p of splashes){ p.t += dt; for (const b of p.bits){ b.vy += 1800 * U * dt; b.x += b.vx * dt; b.y += b.vy * dt; } }
+  for (let i = splashes.length - 1; i >= 0; i--) if (splashes[i].t > .4) splashes.splice(i, 1);
+  audioTick();
+}
+
+/* ================= backup renderer: same clouds, pre-rendered on the CPU ================= */
+let cpuMode = false; const SPR = 110;
+function useCPU(msg){
+  if (cpuMode) return; cpuMode = true; glOK = false; glc.style.display = 'none'; note(msg);
+  let i = 0; const next = () => { if (i < clouds.length){ const c = clouds[i++]; if (!c.sprite) c.sprite = renderSprite(c); setTimeout(next, 0); } };
+  setTimeout(next, 30);
+}
+function sampleN(x, y, z){
+  const Nn = 64, d = getNoise(); x = x * Nn - .5; y = y * Nn - .5; z = z * Nn - .5;
+  const x0 = Math.floor(x), y0 = Math.floor(y), z0 = Math.floor(z), u = x - x0, v = y - y0, w = z - z0;
+  const at = (a, b, c) => d[((c & 63) * Nn + (b & 63)) * Nn + (a & 63)];
+  const l = (a, b, t) => a + (b - a) * t;
+  return l(l(l(at(x0,y0,z0), at(x0+1,y0,z0), u), l(at(x0,y0+1,z0), at(x0+1,y0+1,z0), u), v),
+           l(l(at(x0,y0,z0+1), at(x0+1,y0,z0+1), u), l(at(x0,y0+1,z0+1), at(x0+1,y0+1,z0+1), u), v), w) / 255;
+}
+function densCPU(c, x, y, z, detail){
+  let s = 1 - Math.hypot(x * .8, y * 1.55, z * 1.15);
+  for (const b of c.billows){ const e = 1 - Math.hypot(x - b[0], y - b[1], z - b[2]) / b[3]; s = Math.max(s, e) + .06 * clamp(1 - Math.abs(s - e) * 4, 0, 1); }
+  const k = clamp((y + .62) / .28, 0, 1); s -= (1 - k * k * (3 - 2 * k)) * 1.6;
+  if (s < -.3) return 0;
+  const sd = c.seed;
+  let d = s * 1.15 + (sampleN(x * .42 + sd * .37, y * .42 + sd * .11, z * .42 + sd * .23) - .5) * (.95 - .6 * clamp(s * 2.2, 0, 1));
+  if (detail) d -= (1 - clamp(d * 3, 0, 1)) * (1 - sampleN(x * 1.55 + sd * .5, y * 1.55, z * 1.55)) * .42;
+  return clamp(d, 0, 1);
+}
+function renderSprite(c){
+  const SR = SPR, w = Math.ceil(3.5 * SR), h = Math.ceil(2.1 * SR), cv = document.createElement('canvas');
+  cv.width = w; cv.height = h; const x = cv.getContext('2d'), img = x.createImageData(w, h), D = img.data;
+  const L = [-.45, .8, .45], ln = Math.hypot(...L); L.forEach((v, i) => L[i] = v / ln);
+  const STEPS = 24, dz = 2.4 / STEPS;
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++){
+    const lx = (px - w / 2) / SR, ly = 1.25 - py / SR;
+    let T = 1, r = 0, g = 0, b = 0;
+    for (let k = 0; k < STEPS && T > .02; k++){
+      const z = 1.2 - k * dz, d = densCPU(c, lx, ly, z, true);
+      if (d <= .004) continue;
+      let ld = 0; for (let j = 1; j <= 3; j++) ld += densCPU(c, lx + L[0] * j * .17, ly + L[1] * j * .17, z + L[2] * j * .17, false) * 1.3;
+      const sh = Math.exp(-ld * .95), pw = .55 + .45 * (1 - Math.exp(-d * 5)), up = clamp(ly * .7 + .55, 0, 1);
+      const sky = [.5 + .36 * up, .53 + .36 * up, .6 + .36 * up];
+      const a = 1 - Math.exp(-d * dz * 10), lit = 1.25 * sh * pw;
+      r += T * a * (lit + sky[0] * .5); g += T * a * (lit * .96 + sky[1] * .5); b += T * a * (lit * .9 + sky[2] * .5); T *= 1 - a;
+    }
+    const al = 1 - T, i = (py * w + px) * 4;
+    if (al > .002){ D[i] = Math.min(255, r / al * 255); D[i + 1] = Math.min(255, g / al * 255); D[i + 2] = Math.min(255, b / al * 255); D[i + 3] = al * 255; }
+  }
+  x.putImageData(img, 0, 0); return cv;
+}
+function drawCPU(t){
+  for (const c of clouds.filter(c => !c.held).concat(clouds.filter(c => c.held))){
+    if (!c.sprite) continue;
+    const sx = c.sx, sy = c.sy;
+    const bob = c.held ? 0 : Math.sin(t * .6 + c.phase) * 5 * U, k = c.R / SPR;
+    bx.save(); bx.translate(c.x, c.y + bob); bx.scale(sx * k, sy * k);
+    if (c.dark > .01) bx.filter = `brightness(${1 - c.dark * .6})`;
+    bx.drawImage(c.sprite, -c.sprite.width / 2, -1.25 * SPR); bx.restore();
+  }
+}
+
+
+/* ================= story: gloom -> squeeze the rain out -> warm sun (once per session) ================= */
+const WIND = .1, splashes = []; let frameN = 0;
+function spawnDrop(c, strong){
+  const w = .6 + Math.random() * (strong ? 1.1 : .6);
+  drops.push({x: c.x + (Math.random() - .5) * c.R * 1.5 * c.sx, y: c.y + c.R * (.28 + Math.random() * .12) * c.sy,
+              vx: 0, vy: (140 + Math.random() * 160) * U, term: (1150 + w * 380) * U, w, a: .3 + Math.random() * .4,
+              len: .55 + Math.random() * .6, floor: H * (.9 + Math.random() * .1)});
+}
+function splash(d){
+  if (Math.random() < .55) return;
+  patter(d.x);
+  splashes.push({x: d.x, y: d.floor, t: 0, bits: [0, 1, 2].slice(0, 1 + (Math.random() * 3 | 0)).map(() =>
+    ({x: d.x, y: d.floor, vx: (Math.random() - .5) * 220 * U, vy: -(120 + Math.random() * 200) * U}))});
+}
+const story = {mood: null, state: 'clear', t: 0, gloom: 0, sun: 0};
+const feelEl = document.getElementById('feel'), blank = document.getElementById('blank'), opts = document.getElementById('opts');
+blank.onclick = () => { opts.hidden = !opts.hidden; };
+opts.querySelectorAll('button').forEach(b => b.onclick = () => {
+  opts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  blank.textContent = b.dataset.m; opts.hidden = true; initAudio(); setFeeling(b.dataset.m); feelChime(b.dataset.m);
+});
+const darkMood = () => story.mood === 'upset' || story.mood === 'anxious';
+function setFeeling(m){
+  story.mood = m;
+  if (darkMood()){ goGloom(); ensureFace(); }
+  else if (m === 'happy') goSun();
+  else { story.state = 'clear'; clouds.forEach(c => c.heavyT = 0); setMusic('calm'); }
+}
+function goGloom(){ story.state = 'gloomy'; story.t = 0; clouds.forEach(c => c.heavyT = 1); setMusic('gloom'); face.joyT = face.sadT = 0; }
+function goSun(){
+  if (story.state === 'sunshine') return;
+  story.state = 'sunshine'; story.t = 0; clouds.forEach(c => c.heavyT = 0); setMusic('sun'); sunSwell(); face.joyT = face.sadT = 0;
+}
+function updateStory(dt){
+  story.t += dt;
+  const anxious = story.mood === 'anxious';
+  for (const c of clouds){
+    c.heavyT ??= 0; c.heavy ??= 0;
+    c.heavy += (c.heavyT - c.heavy) * Math.min(1, dt * (c.heavyT > c.heavy ? .3 : 1.4));   // gather slowly, clear quickly
+    if (!c.held && c.heavy > .3 && Math.random() < dt * 7 * c.heavy) spawnDrop(c, false);   // light drizzle while heavy
+    if (anxious && !c.held && c.heavy > .3){   // anxious clouds are restless
+      c.vx += Math.sin(performance.now() / 600 + c.phase * 3) * 40 * U * dt * c.heavy;
+      if (Math.random() < dt * 1.5) c.wv += (Math.random() - .5) * 4;
+    }
+  }
+  story.gloom = clouds.reduce((s, c) => s + c.heavy, 0) / clouds.length;
+  // squeezing every dark cloud white also brings the sun (works without the camera too)
+  if (story.state === 'gloomy' && story.t > 4 && clouds.every(c => c.heavyT <= 0 && c.heavy < .08)) goSun();
+  // the face: a smile or surprise brings the sun; sadness brings the dark clouds back
+  if (darkMood() && face.ready){
+    if (story.state !== 'sunshine' && face.joyT > .6) goSun();
+    else if (story.state === 'sunshine' && face.sadT > 1.5) goGloom();
+  }
+  const target = story.state === 'sunshine' ? (story.t < 7 ? 1 : .45) : 0;
+  story.sun += (target - story.sun) * Math.min(1, dt * (target > story.sun ? .7 : .35));
+}
+
+/* ----- face reading (on-device; only while 'upset' or 'anxious' is chosen) ----- */
+let faceLm = null, faceLoading = false, faceN = 0, faceLast = 0;
+const face = {ready: false, base: null, n: 0, joy: 0, sad: 0, joyT: 0, sadT: 0};
+async function ensureFace(){
+  if (faceLm || faceLoading || mode !== 'cam') return;
+  faceLoading = true;
+  try {
+    const {FilesetResolver, FaceLandmarker} = await import(MP + '/vision_bundle.mjs');
+    const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
+    const opts = d => ({baseOptions: {modelAssetPath: FACE_MODEL, delegate: d}, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true});
+    try { faceLm = await FaceLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch(e) { faceLm = await FaceLandmarker.createFromOptions(fs, opts('CPU')); }
+  } catch(e) { note('Face reading couldn’t load, so squeeze the dark clouds white to bring the sun.'); }
+  faceLoading = false;
+}
+function processFace(res, dt){
+  const cats = res.faceBlendshapes && res.faceBlendshapes[0] && res.faceBlendshapes[0].categories;
+  if (!cats){ face.joyT = Math.max(0, face.joyT - dt); face.sadT = Math.max(0, face.sadT - dt); return; }
+  const g = {}; cats.forEach(c => g[c.categoryName] = c.score);
+  const v = {
+    smile: (g.mouthSmileLeft + g.mouthSmileRight) / 2, frown: (g.mouthFrownLeft + g.mouthFrownRight) / 2,
+    outer: (g.browOuterUpLeft + g.browOuterUpRight) / 2, inner: g.browInnerUp, wide: (g.eyeWideLeft + g.eyeWideRight) / 2
+  };
+  // learn this person's neutral face first (~2 s), so a naturally downturned mouth isn't read as sad
+  if (face.n < 40){ face.base = face.base ? Object.fromEntries(Object.keys(v).map(k => [k, face.base[k] + (v[k] - face.base[k]) / (face.n + 1)])) : {...v}; face.n++; if (face.n === 40) face.ready = true; return; }
+  const b = face.base, d = k => v[k] - b[k];
+  const smile = clamp(d('smile') / .4, 0, 1);
+  const surprise = clamp((d('outer') + .5 * d('inner') + .5 * d('wide')) / .45, 0, 1);
+  face.joy = Math.max(smile, surprise);
+  face.sad = clamp(.6 * d('frown') / .22 + .4 * d('inner') / .3 - smile - Math.max(0, d('outer')) / .25, 0, 1);  // inner brows up without outer = sad, not surprised
+  face.joyT = face.joy > .55 ? face.joyT + dt : 0;
+  face.sadT = face.sad > .5 ? face.sadT + dt : Math.max(0, face.sadT - dt * .5);
+  if (location.hash === '#debug') note(`joy ${face.joy.toFixed(2)} · sad ${face.sad.toFixed(2)}`);
+}
+
+// squeezing a heavy cloud until it rains drains its gloom; it whitens as the rain falls
+function drainGloom(c, dt, s){
+  if (!(c.heavyT > 0)) return;
+  c.heavyT = Math.max(0, c.heavyT - dt * .2 * (.6 + s));
+  if (c.heavyT === 0){ c.wv += 6; clearNote(c.x); }
+}
+function drawStoryLight(){
+  const g = story.gloom, s = story.sun;
+  if (g > .01){   // the room dims and cools under heavy clouds
+    bx.save(); bx.globalCompositeOperation = 'multiply';
+    bx.fillStyle = `rgb(${255 - 95 * g | 0},${255 - 85 * g | 0},${255 - 62 * g | 0})`; bx.fillRect(0, 0, W, H); bx.restore();
+  }
+  if (s > .01){   // warm light pours in from the top corner, with soft rays
+    const sx = W * .88, sy = -H * .08, L = Math.max(W, H) * 1.4, t = performance.now() / 1000;
+    bx.save(); bx.globalCompositeOperation = 'screen';
+    const rg = bx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * 1.1);
+    rg.addColorStop(0, `rgba(255,214,150,${.55 * s})`); rg.addColorStop(.35, `rgba(255,190,120,${.22 * s})`); rg.addColorStop(1, 'rgba(255,180,110,0)');
+    bx.fillStyle = rg; bx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 18; i++){      // many faint, overlapping rays read as soft light rather than stripes
+      const a = 1.9 + i * .065 + Math.sin(t * .08 + i * 2.3) * .04, w = .012 + .03 * Math.abs(Math.sin(i * 1.7));
+      const lg = bx.createLinearGradient(sx, sy, sx + Math.cos(a) * L * .8, sy + Math.sin(a) * L * .8);
+      lg.addColorStop(0, `rgba(255,225,170,${.06 * s})`); lg.addColorStop(.6, `rgba(255,225,170,${.025 * s})`); lg.addColorStop(1, 'rgba(255,225,170,0)');
+      bx.fillStyle = lg; bx.beginPath(); bx.moveTo(sx, sy);
+      bx.lineTo(sx + Math.cos(a - w) * L, sy + Math.sin(a - w) * L); bx.lineTo(sx + Math.cos(a + w) * L, sy + Math.sin(a + w) * L); bx.fill();
+    }
+    bx.restore();
+  }
+}
+
+/* ================= drawing ================= */
+const uC = new Float32Array(MAXC * 4), uS = new Float32Array(MAXC * 4), uD = new Float32Array(MAXC * 16), uP = new Float32Array(MAXC * 12);
+const amb = [0.75, 0.77, 0.8], ambC = document.createElement('canvas'); ambC.width = 8; ambC.height = 6;
+const ambX = ambC.getContext('2d', {willReadFrequently: true}); let ambTick = 0;
+function sampleRoom(){
+  if (mode !== 'cam' || video.readyState < 2 || (ambTick++ % 15)) return;
+  ambX.drawImage(video, 0, 0, 8, 6);
+  const d = ambX.getImageData(0, 0, 8, 6).data; let r = 0, g = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4){ r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+  const n = d.length / 4 * 255;
+  [r / n, g / n, b / n].forEach((v, i) => amb[i] += (clamp(v * 1.15, .15, 1) - amb[i]) * .3);
+}
+function drawClouds(t){
+  sampleRoom();
+  if (!glOK){ drawCPU(t); return; }
+  gl.uniform3f(loc.uAmb, amb[0], amb[1], amb[2]);
+  { const g = story.gloom, sn = story.sun, base = [1.25, 1.2, 1.125], dim = [.52, .57, .68], gold = [1.62, 1.26, .82];
+    const L = base.map((v, i) => { const a = v + (dim[i] - v) * g; return a + (gold[i] - a) * sn; });
+    gl.uniform4f(loc.uLight, L[0], L[1], L[2], 1 - .35 * g + .15 * sn); }
+  const order = clouds.filter(c => !c.held).concat(clouds.filter(c => c.held)).slice(0, MAXC);
+  order.forEach((c, i) => {
+    const bob = c.held ? 0 : Math.sin(t * .6 + c.phase) * 5 * U;
+    uC.set([c.x * GL_SCALE, (c.y + bob) * GL_SCALE, c.R * GL_SCALE, c.seed], i * 4);
+    uS.set([c.sx, c.sy, Math.max(c.sq, c.sqx), c.dark], i * 4);
+    for (let k = 0; k < 4; k++){ const d = c.dents[k]; uD.set(d ? [d.x, d.y, d.z, d.r] : [0, 0, 0, 1], (i * 4 + k) * 4); }
+    c.billows.forEach((b, k) => uP.set(b, (i * 3 + k) * 4));
+  });
+  gl.viewport(0, 0, glc.width, glc.height);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform2f(loc.uRes, glc.width, glc.height); gl.uniform1f(loc.uT, t); gl.uniform1i(loc.uCount, order.length);
+  gl.uniform4fv(loc.uC, uC); gl.uniform4fv(loc.uS, uS); gl.uniform4fv(loc.uD, uD); gl.uniform4fv(loc.uP, uP);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  verifyGL(order);
+}
+// Some drivers (notably Windows/DirectX) can fail silently and draw nothing.
+// Look at our own pixels for the first frames; if no cloud ever appears, switch to backup clouds.
+let glChecks = 0, glVerified = false;
+function verifyGL(order){
+  if (glVerified || !glOK || !order.length) return;
+  glChecks++;
+  if (glChecks < 6) return;
+  if (gl.getError() !== gl.NO_ERROR && glChecks > 8){ useCPU('Your graphics driver couldn’t draw the 3D clouds, so they’re in backup mode.'); return; }
+  const c = order[0], r = Math.max(4, Math.round(c.R * GL_SCALE * .5));
+  const x0 = Math.round(c.x * GL_SCALE - r), y0 = Math.round(glc.height - c.y * GL_SCALE - r * .6);
+  const px = new Uint8Array(4 * r * 2 * r);
+  try { gl.readPixels(clamp(x0, 0, glc.width - 2 * r), clamp(y0, 0, glc.height - r), 2 * r, r, gl.RGBA, gl.UNSIGNED_BYTE, px); } catch(e){}
+  let hit = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 40) hit++;
+  if (hit > 10){ glVerified = true; return; }
+  if (glChecks > 40) useCPU('Your graphics driver couldn’t draw the 3D clouds, so they’re in backup mode.');
+}
+function skyGradient(x, alphaTop, alphaMid){
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, `rgba(58,118,196,${alphaTop})`); g.addColorStop(.38, `rgba(130,180,232,${alphaMid})`); g.addColorStop(.66, 'rgba(200,225,248,0)');
+  return g;
+}
+function drawBackground(){
+  if (mode === 'cam' && video.readyState >= 2){
+    const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+    bx.save(); bx.translate(W, 0); bx.scale(-1, 1); bx.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); bx.restore();
+  } else {
+    const g = bx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#3a73c2'); g.addColorStop(.55, '#86b4e6'); g.addColorStop(1, '#dce9f6');
+    bx.fillStyle = g; bx.fillRect(0, 0, W, H);
+  }
+  drawStoryLight();
+}
+function drawHand(h){
+  const open = clamp((h.o - 1) / .8, 0, 1), r = 24 * U * (.55 + .45 * open);
+  fxx.beginPath(); fxx.arc(h.x, h.y, r, 0, Math.PI * 2);
+  fxx.fillStyle = h.closed ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.14)'; fxx.fill();
+  fxx.lineWidth = 2.5; fxx.strokeStyle = 'rgba(255,255,255,.85)'; fxx.stroke();
+}
+function drawFx(){
+  fxx.clearRect(0, 0, W, H);
+  // rain: thin, fast, slanted streaks of varying weight, with small splashes at the bottom
+  fxx.lineCap = 'round'; fxx.strokeStyle = 'rgb(222,232,246)';
+  for (const d of drops){
+    const k = .017 * d.len; fxx.globalAlpha = d.a; fxx.lineWidth = d.w;
+    fxx.beginPath(); fxx.moveTo(d.x - d.vx * k, d.y - d.vy * k); fxx.lineTo(d.x, d.y); fxx.stroke();
+  }
+  for (const p of splashes){
+    const f = 1 - p.t / .4; fxx.globalAlpha = .45 * f; fxx.lineWidth = .9;
+    fxx.beginPath(); fxx.ellipse(p.x, p.y, 2 + p.t * 40 * U, 1 + p.t * 9 * U, 0, 0, Math.PI * 2); fxx.stroke();
+    fxx.fillStyle = 'rgb(225,235,248)';
+    for (const b of p.bits){ fxx.beginPath(); fxx.arc(b.x, b.y, 1.1, 0, Math.PI * 2); fxx.fill(); }
+  }
+  fxx.globalAlpha = 1;
+  for (const q of touchGlow){
+    const g = fxx.createRadialGradient(q.x, q.y, 0, q.x, q.y, 16 * U + 6);
+    g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    fxx.fillStyle = g; fxx.beginPath(); fxx.arc(q.x, q.y, 16 * U + 6, 0, Math.PI * 2); fxx.fill();
+  }
+  if (mode === 'mouse' && ptr.active && !ptr.closed) drawHand(ptr);
+}
+
+let last = performance.now(), last0 = last; const perf = [];
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT){
+    lastVT = video.currentTime;
+    try { processHands(landmarker.detectForVideo(video, now)); } catch(e) {}
+  }
+  if (faceLm && darkMood() && video.readyState >= 2 && !(faceN++ % 3)){
+    try { const r = faceLm.detectForVideo(video, now); processFace(r, Math.min(.3, (now - (faceLast || now)) / 1000)); faceLast = now; } catch(e) {}
+  }
+  step(dt, t); drawBackground(); drawClouds(t); drawFx();
+  if (glOK){ // adapt to slower laptops
+    perf.push(now - last0); if (perf.length > 40) perf.shift(); last0 = now;
+    if (perf.length === 40 && perf.reduce((a, b) => a + b) / 40 > 40 && GL_SCALE > .3){ GL_SCALE *= .8; resize(); perf.length = 0; }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= start ================= */
+const intro = document.getElementById('intro');
+function startMouse(){
+  initAudio(); mode = 'mouse'; intro.classList.add('hide'); feelEl.classList.add('show');
+  setHint('Press and hold on a cloud to catch it, then drag it anywhere', 7000);
+}
+document.getElementById('mouse').onclick = startMouse;
+document.getElementById('go').onclick = async () => {
+  initAudio(); intro.classList.add('hide'); setHint('Waking up the clouds…');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 1280}, height: {ideal: 720}, facingMode: 'user'}, audio: false});
+    video.srcObject = stream; await video.play(); mode = 'cam'; feelEl.classList.add('show');
+  } catch(e) {
+    mode = 'mouse'; setHint("Couldn't open the camera, so here's mouse mode for now", 7000); return;
+  }
+  try {
+    const {FilesetResolver, HandLandmarker} = await import(MP + '/vision_bundle.mjs');
+    const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
+    const opts = d => ({baseOptions: {modelAssetPath: MODEL, delegate: d}, runningMode: 'VIDEO', numHands: 2});
+    try { landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch(e) { landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
+    setHint('Touch, poke or flick the clouds. Make a fist or pinch to catch one', 9000);
+  } catch(e) {
+    setHint("Hand tracking couldn't load (check your internet). The mouse still works", 8000);
+  }
+};
+if (!glOK) useCPU('3D graphics are off in this browser, so the clouds are in backup mode. Turning on hardware acceleration in Chrome settings makes them squishier.');
+window.__zy = {story, face, processFace, clouds, startMouse, ptr, grab, step, useCPU, hands: () => hands, setHands: v => hands = v, updateGrip};  // testing hook
+}
+</script>
+</body>
+</html>
