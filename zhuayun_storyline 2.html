@@ -28,13 +28,23 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #note{position:fixed;bottom:16px;left:16px;max-width:60vw;background:rgba(255,255,255,.8);backdrop-filter:blur(8px);color:#3d5a85;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600}
 #note:empty{display:none}
 #bar{position:fixed;top:16px;right:16px;display:flex;gap:8px}
-#feel{position:fixed;top:16px;left:16px;display:none;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 150px);background:rgba(255,255,255,.74);backdrop-filter:blur(10px);padding:8px 10px 8px 18px;border-radius:999px;font-size:17px;font-weight:600;color:#3d5a85;box-shadow:0 6px 20px rgba(30,50,90,.14)}
+#feel{position:fixed;top:16px;left:16px;display:none;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 290px);background:rgba(255,255,255,.74);backdrop-filter:blur(10px);padding:8px 10px 8px 18px;border-radius:999px;font-size:17px;font-weight:600;color:#3d5a85;box-shadow:0 6px 20px rgba(30,50,90,.14)}
 #feel.show{display:flex}
 #blank{background:none;padding:2px 6px;min-height:34px;border-radius:8px;font-size:17px;font-weight:800;color:#3d6db0;border-bottom:2px solid #9db6dc;border-radius:0;min-width:84px}
 #opts{display:flex;gap:6px;flex-wrap:wrap}#opts[hidden]{display:none}
 #opts button{font-size:15px;font-weight:700;padding:6px 14px;min-height:36px;background:#fff;color:#3d6db0;box-shadow:0 2px 8px rgba(30,50,90,.12)}
 #opts button:hover,#opts button[aria-pressed=true]{background:#3d6db0;color:#fff}
 #bar button{background:rgba(255,255,255,.72);backdrop-filter:blur(8px);color:#3d6db0;padding:10px 18px;font-size:14px;min-height:40px}
+#tsPanel{position:fixed;top:66px;right:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 90px);overflow:auto;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);border-radius:20px;padding:16px;box-shadow:0 12px 34px rgba(30,50,90,.22);color:#3d5a85;z-index:5}
+#tsPanel[hidden]{display:none}
+.tsHead{font-weight:800;font-size:17px}
+.tsSub{font-size:13px;opacity:.85;margin:4px 0 10px;line-height:1.4}
+.tsGroup{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;opacity:.7;margin:12px 0 6px}
+#tsList button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:transparent;color:#3d5a85;border-radius:14px;padding:9px 12px;min-height:0;font-size:15px;font-weight:700}
+#tsList button span{font-size:12.5px;font-weight:600;opacity:.8;line-height:1.35}
+#tsList button:hover{background:rgba(61,109,176,.08)}
+#tsList button[aria-pressed=true]{background:#3d6db0;color:#fff}
+#tsList button[aria-pressed=true] span{opacity:.9}
 </style>
 </head>
 <body>
@@ -56,7 +66,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div id="hint" class="hide"></div>
 <div id="note"></div>
-<div id="bar"><button id="snd">Sound on</button></div>
+<div id="bar"><button id="tsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tsPanel">Cloud sound</button><button id="snd">Sound on</button></div>
+<div id="tsPanel" role="dialog" aria-label="Choose the cloud touch sound" hidden>
+  <div class="tsHead">Which sounds most like a cloud?</div>
+  <div class="tsSub">Pick one. Tap to hear it. Your choice is used every time you touch a cloud.</div>
+  <div id="tsList"></div>
+</div>
 <div id="feel" role="group" aria-label="How you are feeling"><span>I’m feeling</span><button id="blank" aria-haspopup="true">______</button>
   <div id="opts"><button data-m="upset">upset</button><button data-m="calm">calm</button><button data-m="happy">happy</button><button data-m="anxious">anxious</button></div></div>
 
@@ -328,6 +343,95 @@ function fwump(s = 1, pitch = 1, x = null){
   const g2 = ac.createGain(); env(g2, t, .07 * s, .03, 1.1);
   o.connect(g2); out(g2, .5, x); o.start(t); o.stop(t + 1.3);
 }
+
+/* ----- cloud touch sounds: people pick the one that feels most like a cloud (chosen in the "Cloud sound" menu) -----
+   The foam sounds were rebuilt from a measured ASMR recording; the others are soft, airy alternatives. */
+const panX = p => W * (clamp(p / .6, -1, 1) + 1) / 2;   // the preview's -0.6..0.6 pan, as a screen x for out()
+function tOut(node, wet, pan = 0){ out(node, wet, panX(pan)); }
+function tSrc(buf, t, dur, rate = 1){ const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.start(t, Math.random() * 1.5); s.stop(t + dur); return s; }
+function tFilt(type, f, q = .7){ const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+function clicks(len, sr, rate, dur, shape, sharp){
+  const b = ac.createBuffer(1, len, sr), d = b.getChannelData(0); let s = 0, wob = 1;
+  while (true){
+    s += -Math.log(1 - Math.random()) / rate; if (s >= dur) break;
+    wob += (.55 + Math.random() * .9 - wob) * .08;                     // the squish flickers, it is never steady
+    const a = Math.pow(Math.random(), sharp) * shape(s) * wob * (Math.random() < .5 ? -1 : 1), i = s * sr | 0;
+    d[i] += a; if (i + 1 < len) d[i + 1] -= a * .45;
+  }
+  return b;
+}
+function foamStroke(o, t, k, pan){
+  const sr = ac.sampleRate, len = Math.ceil(sr * (o.dur + .05));
+  const shape = s => s < o.rise ? Math.pow(s / o.rise, 1.5) : s > o.dur - o.fall ? Math.max(0, (o.dur - s) / o.fall) : 1;
+  // the low, crumbly body
+  const lo = ac.createBufferSource(); lo.buffer = clicks(len, sr, o.lowRate, o.dur, shape, 2.2);
+  const hp = tFilt('highpass', 38, .7), l1 = tFilt('lowpass', o.lowF, .75), l2 = tFilt('lowpass', o.lowF * 2.4, .5), lg = ac.createGain(); lg.gain.value = o.lowG * k * 7;
+  lo.connect(hp).connect(l1).connect(l2).connect(lg); tOut(lg, o.wet, pan); lo.start(t);
+  // the faint wet crackle on top, strongest at the peak of the squish
+  const mi = ac.createBufferSource(); mi.buffer = clicks(len, sr, o.midRate, o.dur, s => Math.pow(shape(s), 1.5), 1.4);
+  const bp = tFilt('bandpass', o.midF, o.midQ), ml = tFilt('lowpass', 2200, .7), mg = ac.createGain(); mg.gain.value = o.midG * k * 7;
+  mi.connect(bp).connect(ml).connect(mg); tOut(mg, o.wet * .8, pan); mi.start(t);
+}
+const FOAM = {   // numbers taken from the recording's three sections
+  spoon:  {dur:.38, rise:.035, fall:.05, lowRate:700,  lowF:170, lowG:.9,  midRate:60, midF:1500, midQ:.8, midG:.28,  wet:.18},
+  hands:  {dur:.45, rise:.06,  fall:.065, lowRate:1200, lowF:140, lowG:.9,  midRate:45, midF:1150, midQ:2,  midG:.2, wet:.2},
+  mic:    {dur:.5,  rise:.12,  fall:.09, lowRate:900,  lowF:160, lowG:.85, midRate:70, midF:1400, midQ:1,  midG:.18, wet:.2},
+  gentle: {dur:.6,  rise:.16,  fall:.15, lowRate:500,  lowF:150, lowG:.95, midRate:35, midF:1250, midQ:1.2, midG:.12, wet:.25},
+  lift:   {dur:.28, rise:.04,  fall:.08, lowRate:600,  lowF:180, lowG:.6,  midRate:110, midF:1450, midQ:.9, midG:.3, wet:.2},
+};
+
+const TOUCH = [
+  { id:'f-mic', group:'foam', name:'Foam on the mic', tag:'38:00',
+    desc:'A slow, deep squish that swells in and melts away, with a fine wet crackle on top. Built from the white foam being pressed onto the microphones.',
+    play(t, k, pan){ foamStroke(FOAM.mic, t, k, pan); } },
+  { id:'f-hands', group:'foam', name:'Hands in foam', tag:'38:00',
+    desc:'Denser and more crumbly, with almost no high sound at all. Built from the hands squishing the green and white foam.',
+    play(t, k, pan){ foamStroke(FOAM.hands, t, k, pan); } },
+  { id:'f-spoon', group:'foam', name:'Spoon in cream', tag:'11:00',
+    desc:'A quicker scoop with a bit more wet crackle. Built from the wooden spoon moving through the cream.',
+    play(t, k, pan){ foamStroke(FOAM.spoon, t, k, pan); } },
+  { id:'f-gentle', group:'foam', name:'Gentle press', tag:'calmest',
+    desc:'The foam-on-the-mic sound, slowed down and softened. Fewer crackles and a longer swell, for the calmest touch.',
+    play(t, k, pan){ foamStroke(FOAM.gentle, t, k, pan); } },
+  { id:'f-release', group:'foam', name:'Squish and release', tag:'two parts',
+    desc:'A press followed by a short, crackly lift as the foam lets go, the way the recording sounds when fingers pull back out.',
+    play(t, k, pan){ foamStroke(FOAM.mic, t, k * .9, pan); foamStroke(FOAM.lift, t + .5, k * .8, pan); } },
+  { id:'now', name:'Soft pillow (original)', tag:'original',
+    desc:'The first touch sound: a low, cushioned thump with a soft note under it.',
+    play(t, k, pan, pitch){ fwump(k, pitch, panX(pan)); } },
+  { id:'breath', name:'Soft breath', tag:'air',
+    desc:'A short, airy puff, like breathing on glass. It has no low end and no hit, so repeated pokes blur into a breeze.',
+    play(t, k, pan){ const n = tSrc(whiteBuf, t, 1); const f = tFilt('bandpass', 900, .8); f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(1300, t + .25); f.frequency.exponentialRampToValueAtTime(800, t + .7);
+      const g = ac.createGain(); env(g, t, .16 * k, .09, .5); n.connect(f).connect(g); tOut(g, .35, pan); } },
+  { id:'cotton', name:'Cotton brush', tag:'texture',
+    desc:'A light, silky swish, like a hand brushing over cotton wool. The quietest and most tactile option.',
+    play(t, k, pan){ const n = tSrc(whiteBuf, t, .7, 1.2); const hp = tFilt('highpass', 1800, .5); const f = tFilt('bandpass', 3000, .9);
+      f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(4200, t + .3);
+      const g = ac.createGain(); env(g, t, .11 * k, .06, .32); n.connect(hp).connect(f).connect(g); tOut(g, .3, pan); } },
+  { id:'bubble', name:'Water bubble', tag:'round',
+    desc:'A rounded, gentle "bloop" that rises a little, like a bubble in still water. It is soft and playful and matches the rain drops.',
+    play(t, k, pan){ const p = scaleNote(5 + (Math.random() * 5 | 0)); const o = ac.createOscillator(); o.frequency.setValueAtTime(p * .62, t); o.frequency.exponentialRampToValueAtTime(p, t + .14);
+      const lp = tFilt('lowpass', 1400, .5); const g = ac.createGain(); env(g, t, .09 * k, .03, .32); o.connect(lp).connect(g); tOut(g, .5, pan); o.start(t); o.stop(t + .5); } },
+  { id:'sparkle', name:'Sparkle dust', tag:'shimmer',
+    desc:'Three tiny, high notes that trickle out one after another, like light catching mist. Bright and magical without any thump.',
+    play(t, k, pan){ const base = 10 + (Math.random() * 3 | 0); [0, 1, 2].forEach(i => { const tt = t + i * .055 + Math.random() * .02, o = ac.createOscillator(); o.frequency.value = scaleNote(base + i * 2);
+      const g = ac.createGain(); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.022 * k, tt + .02); g.gain.exponentialRampToValueAtTime(.0001, tt + .9);
+      o.connect(g); tOut(g, .75, pan + (i - 1) * .2); o.start(tt); o.stop(tt + 1); }); } },
+  { id:'bowl', name:'Singing bowl touch', tag:'tonal',
+    desc:'One soft, warm tone that fades in instead of striking, with a long gentle tail. The most meditative option, but it is musical, so it is the most noticeable.',
+    play(t, k, pan){ const f0 = scaleNote(Math.random() * 5 | 0) * 2; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05 * k, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
+      [[1, 1], [2.01, .18]].forEach(([m, a]) => { const o = ac.createOscillator(); o.frequency.value = f0 * m; const og = ac.createGain(); og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + 2.5); });
+      tOut(g, .7, pan); } },
+];
+
+let touchId = 'f-mic';
+try { const v = localStorage.getItem('zhuayun-touch'); if (v && TOUCH.some(o => o.id === v)) touchId = v; } catch(e) {}
+// every touch, poke, grab and two-hand squeeze goes through here
+function touchSound(s = 1, pitch = 1, x = null){
+  if (!ac) return;
+  const o = TOUCH.find(o => o.id === touchId) || TOUCH[0], pan = x == null ? 0 : clamp(x / W * 2 - 1, -1, 1) * .6;
+  o.play(ac.currentTime + .01, s, pan, pitch);
+}
 // letting go: an exhale, then one wind-chime note as it floats home
 function puffSound(x = null){
   if (!ac) return; const t = ac.currentTime;
@@ -505,7 +609,7 @@ function addDent(c, x, y, depth, rad){
 function grab(h, c, ax, ay){
   if (!c || c.held) return;
   c.held = h; h.cloud = c; c.ox = c.x - ax; c.oy = c.y - ay;
-  c.wv += 7; fwump(.9, .9 + Math.random() * .25, c.x);
+  c.wv += 7; touchSound(.9, .9 + Math.random() * .25, c.x);
   if (!caughtOnce){ caughtOnce = true; setHint(mode === 'cam' ? 'Squeeze tighter to wring out rain. Open your hand to let go' : 'Hold longer to squeeze harder. Release to let it go', 6000); }
 }
 function release(h){
@@ -624,7 +728,7 @@ function handContacts(dt){
       }
       c.vx += nx * maxP * 260 * U * dt * 4; c.vy += ny * maxP * 260 * U * dt * 4;  // gently gives way from fingers
       const sp = Math.hypot(vx, vy), now = performance.now();
-      if (now - c.lastBump > 350 && sp > 250 * U){ c.lastBump = now; c.wv += Math.min(6, sp / (200 * U)); fwump(clamp(sp / (1500 * U), .2, .7), 1.1, c.x); }
+      if (now - c.lastBump > 350 && sp > 250 * U){ c.lastBump = now; c.wv += Math.min(6, sp / (200 * U)); touchSound(clamp(sp / (1500 * U), .2, .7), 1.1, c.x); }
     }
   }
 }
@@ -667,7 +771,7 @@ function step(dt, t){
     if (c.touchers.length >= 2){
       const [a, b] = c.touchers;
       sqxT = clamp(1 - Math.abs(a.x - b.x) / (c.R * 2.4), 0, .75);
-      if (sqxT > .25 && c.sqx < .15){ fwump(.7, .85, c.x); c.wv += 4; }
+      if (sqxT > .25 && c.sqx < .15){ touchSound(.7, .85, c.x); c.wv += 4; }
     }
     // memory foam: squish quickly, recover slowly
     c.sq += (sqT - c.sq) * Math.min(1, dt * (sqT > c.sq ? 16 : 1.3));
@@ -1159,6 +1263,29 @@ document.getElementById('go').onclick = async () => {
     setHint("Hand tracking couldn't load (check your internet). The mouse still works", 8000);
   }
 };
+
+/* ----- the cloud-sound picker ----- */
+{
+  const btn = document.getElementById('tsBtn'), panel = document.getElementById('tsPanel'), listEl = document.getElementById('tsList');
+  const short = {'f-mic':'Deep, slow squish with a fine wet crackle', 'f-hands':'Denser and crumbly, like hands in foam', 'f-spoon':'A quick scoop through cream', 'f-gentle':'The softest, slowest squish', 'f-release':'A press, then a crackly lift',
+    now:'The original cushioned thump', breath:'An airy puff, like breath on glass', cotton:'A light, silky swish', bubble:'A gentle rising bloop', sparkle:'Three tiny, high notes', bowl:'One warm tone that fades in'};
+  const render = () => {
+    listEl.textContent = ''; let grp = null;
+    TOUCH.forEach(o => {
+      const g = o.group === 'foam' ? 'Foam' : 'Soft and airy';
+      if (g !== grp){ grp = g; const h = document.createElement('div'); h.className = 'tsGroup'; h.textContent = g; listEl.appendChild(h); }
+      const b = document.createElement('button'); b.setAttribute('aria-pressed', o.id === touchId);
+      b.innerHTML = `${o.name}<span>${short[o.id] || ''}</span>`;
+      b.onclick = () => { touchId = o.id; try { localStorage.setItem('zhuayun-touch', o.id); } catch(e) {}
+        initAudio(); touchSound(.75, 1, W * .5); render();  };
+      listEl.appendChild(b);
+    });
+  };
+  
+  btn.onclick = e => { e.stopPropagation(); panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', !panel.hidden); if (!panel.hidden) render(); };
+  addEventListener('pointerdown', e => { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn){ panel.hidden = true; btn.setAttribute('aria-expanded', false); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden){ panel.hidden = true; btn.setAttribute('aria-expanded', false); btn.focus(); } });
+}
 if (!glOK) useCPU('3D graphics are off in this browser, so the clouds are in backup mode. Turning on hardware acceleration in Chrome settings makes them squishier.');
 window.__zy = {story, face, processFace, clouds, startMouse, ptr, grab, step, useCPU, hands: () => hands, setHands: v => hands = v, updateGrip};  // testing hook
 }
