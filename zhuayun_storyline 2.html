@@ -413,13 +413,6 @@ function ambient(){
   // touch: an airy sigh while fingers sink into a cloud (deeper press, deeper sigh)
   music.touchF = ac.createBiquadFilter(); music.touchF.type = 'bandpass'; music.touchF.Q.value = .9; music.touchF.frequency.value = 500;
   music.touchG = loopLayer(noise(t, 0, 1.3), [music.touchF], .3);
-  // squeeze: a gentle tone that rises as you squeeze harder
-  music.sqO = ac.createOscillator(); music.sqO.frequency.value = 220;
-  const sq2 = ac.createOscillator(); sq2.type = 'triangle'; sq2.frequency.value = 440;
-  const sqMix = ac.createGain(); const sq2g = ac.createGain(); sq2g.gain.value = .25;
-  music.sqO.connect(sqMix); sq2.connect(sq2g).connect(sqMix);
-  const sqf = ac.createBiquadFilter(); sqf.type = 'lowpass'; sqf.frequency.value = 1200;
-  music.sq2 = sq2; music.sqG = loopLayer(sqMix, [sqf], .5); music.sqO.start(t); sq2.start(t);
   // anxious: two close notes that shimmer restlessly, and settle as the dark clouds clear
   const a1 = ac.createOscillator(), a2 = ac.createOscillator(); a1.type = a2.type = 'triangle'; a1.frequency.value = 587.33; a2.frequency.value = 591.6;
   const am = ac.createGain(); a1.connect(am); a2.connect(am);
@@ -453,11 +446,9 @@ function audioTick(){
   if (!ac || !music || (music.tick++ % 4)) return; const t = ac.currentTime;
   if (t >= music.next) nextChord();
   rainGain.gain.setTargetAtTime(clamp(drops.length / 260, 0, 1) * .12, t, .35);
-  let hov = 0, sq = 0; for (const c of clouds){ hov = Math.max(hov, c.hover); if (c.held) sq = Math.max(sq, c.sq); }
+  let hov = 0; for (const c of clouds) hov = Math.max(hov, c.hover);
   const touch = clamp(touchGlow.length / 6, 0, 1) * .9 + (mode === 'mouse' ? hov * .3 : 0);
   music.touchG.gain.setTargetAtTime(.08 * touch, t, .15); music.touchF.frequency.setTargetAtTime(420 + 900 * touch, t, .2);
-  music.sqG.gain.setTargetAtTime(.035 * Math.pow(sq, 1.5), t, .2);
-  music.sqO.frequency.setTargetAtTime(220 * (1 + .5 * sq), t, .4); music.sq2.frequency.setTargetAtTime(440 * (1 + .5 * sq), t, .4);
   music.anxG.gain.setTargetAtTime(story.mood === 'anxious' ? .02 * story.gloom : 0, t, .8);
   if (story.mood === 'upset' && story.gloom > .4 && thunderAt && t > thunderAt){ rumble(story.gloom); thunderAt = t + 20 + Math.random() * 20; }
   if (story.state === 'sunshine' && story.t < 18 && sparkAt && t > sparkAt){ bell(scaleNote(10 + (Math.random() * 6 | 0)), t, .022, 3, Math.random() * W, .8); sparkAt = t + 1.5 + Math.random() * 3; }
