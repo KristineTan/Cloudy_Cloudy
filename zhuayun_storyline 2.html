@@ -651,7 +651,7 @@ function step(dt, t){
       if (h.s > .7){
         c.wring += dt;
         if (c.wring > 1){
-          const n = dt * 70 * (.5 + h.s); for (let k = 0; k < Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); k++) spawnDrop(c, true);
+          const n = dt * 70 * (.5 + h.s) * rainOf(c).rain; for (let k = 0; k < Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); k++) spawnDrop(c, true);
           if (Math.random() < dt * 1.5) drip(c.x);
           drainGloom(c, dt, h.s);
         }
@@ -758,8 +758,25 @@ function drawCPU(t){
 
 /* ================= story: gloom -> squeeze the rain out -> warm sun (once per session) ================= */
 const WIND = .1, splashes = []; let frameN = 0;
+// Rain by cloud type. A cloud looks darker the thicker it is and the more water it holds
+// (more light scattered away before it reaches the base), so darker clouds rain harder.
+// Real rates span ~100x: fair-weather cumulus rarely rains, stratocumulus drizzles (<1 mm/h),
+// nimbostratus gives steady rain (~1-4 mm/h), cumulonimbus pours (10-50+ mm/h) with bigger drops.
+// On screen that is compressed to ~7x so white clouds still give a little when wrung.
+const CLOUD_TYPES = [   // at = how dark the cloud is (c.heavy), rain = drops x, drop = drop size x
+  {at: 0,   name: 'white cumulus',      rain: .4,  drop: .6},
+  {at: .4,  name: 'grey stratocumulus', rain: .9,  drop: .8},
+  {at: .7,  name: 'dark nimbostratus',  rain: 1.6, drop: 1},
+  {at: 1,   name: 'black cumulonimbus', rain: 2.8, drop: 1.35},
+];
+function rainOf(c){
+  const h = clamp(c.heavy || 0, 0, 1);
+  let i = 0; while (i < CLOUD_TYPES.length - 2 && h > CLOUD_TYPES[i + 1].at) i++;
+  const a = CLOUD_TYPES[i], b = CLOUD_TYPES[i + 1], k = (h - a.at) / (b.at - a.at);
+  return {rain: a.rain + (b.rain - a.rain) * k, drop: a.drop + (b.drop - a.drop) * k};
+}
 function spawnDrop(c, strong){
-  const w = .6 + Math.random() * (strong ? 1.1 : .6);
+  const w = (.6 + Math.random() * (strong ? 1.1 : .6)) * rainOf(c).drop;   // big drops fall faster, drizzle drifts
   drops.push({x: c.x + (Math.random() - .5) * c.R * 1.5 * c.sx, y: c.y + c.R * (.28 + Math.random() * .12) * c.sy,
               vx: 0, vy: (140 + Math.random() * 160) * U, term: (1150 + w * 380) * U, w, a: .3 + Math.random() * .4,
               len: .55 + Math.random() * .6, floor: H * (.9 + Math.random() * .1)});
@@ -784,7 +801,10 @@ function setFeeling(m){
   else if (m === 'happy') goSun();
   else { story.state = 'clear'; clouds.forEach(c => c.heavyT = 0); setMusic('calm'); }
 }
-function goGloom(){ story.state = 'gloomy'; story.t = 0; clouds.forEach(c => c.heavyT = 1); setMusic('gloom'); face.joyT = face.sadT = 0; }
+function goGloom(){
+  // a mixed sky: black storm clouds alongside dark and grey ones, so their rain can be told apart
+  const mix = [1, .7, .4, 1, .7].slice(0, clouds.length).sort(() => Math.random() - .5);
+  story.state = 'gloomy'; story.t = 0; clouds.forEach((c, i) => c.heavyT = mix[i % mix.length]); setMusic('gloom'); face.joyT = face.sadT = 0; }
 function goSun(){
   if (story.state === 'sunshine') return;
   story.state = 'sunshine'; story.t = 0; clouds.forEach(c => c.heavyT = 0); setMusic('sun'); sunSwell(); face.joyT = face.sadT = 0;
@@ -795,7 +815,7 @@ function updateStory(dt){
   for (const c of clouds){
     c.heavyT ??= 0; c.heavy ??= 0;
     c.heavy += (c.heavyT - c.heavy) * Math.min(1, dt * (c.heavyT > c.heavy ? .3 : 1.4));   // gather slowly, clear quickly
-    if (!c.held && c.heavy > .3 && Math.random() < dt * 7 * c.heavy) spawnDrop(c, false);   // light drizzle while heavy
+    if (!c.held && c.heavy > .3 && Math.random() < dt * 5 * c.heavy * rainOf(c).rain) spawnDrop(c, false);   // drizzle while heavy, more from darker clouds
     if (anxious && !c.held && c.heavy > .3){   // anxious clouds are restless
       c.vx += Math.sin(performance.now() / 600 + c.phase * 3) * 40 * U * dt * c.heavy;
       if (Math.random() < dt * 1.5) c.wv += (Math.random() - .5) * 4;
