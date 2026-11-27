@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>抓云</title>
-<link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Libre+Caslon+Condensed:wght@500&family=Noto+Serif+SC:wght@500&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Pinyon+Script&family=Playfair+Display:wght@900&family=Noto+Serif+SC:wght@500&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <!-- 小赖字体 Xiaolai SC (OFL), served as unicode-range slices so only the characters used are downloaded -->
 <link href="https://cdn.jsdelivr.net/npm/@chinese-fonts/xiaolai@3.0.0/dist/Xiaolai/result.css" rel="stylesheet">
 <style>
@@ -26,7 +26,9 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 .card{position:relative;z-index:1;text-align:center;padding:24px;max-width:min(920px,100%);box-sizing:border-box;color:var(--glow)}
 .title{margin:0 0 28px;font-weight:400;text-shadow:0 0 14px rgba(255,238,180,.85),0 0 42px rgba(255,226,150,.55)}
 .title .w{display:block;font:400 clamp(22px,2.6vw,30px)/1.5 'Homemade Apple',cursive;opacity:.95}
-.title .name{display:block;font:500 clamp(50px,9vw,120px)/1 'Libre Caslon Condensed',serif;letter-spacing:.02em;white-space:nowrap;transform:scaleY(1.22);margin:22px 0 .55em}
+.title .name{display:block;margin:18px 0 .5em;white-space:nowrap}
+.title .s{display:block;font:400 clamp(70px,10.5vw,138px)/.8 'Pinyon Script',cursive;margin-left:-1.4em;position:relative;z-index:1}
+.title .d{display:block;font:900 clamp(62px,9.2vw,120px)/.85 'Playfair Display',serif;letter-spacing:-.03em;margin:-.1em 0 0 .5em}
 .card .sub{font:500 18px/1.9 'Noto Serif SC','Songti SC',serif;margin:0 auto 28px;max-width:520px;color:#fff8e2;text-shadow:0 0 10px rgba(255,230,170,.45)}
 #intro .primary{background:rgba(255,246,207,.06);color:var(--glow);border:1px solid #fff2c4;box-shadow:0 0 24px rgba(255,230,160,.35);
   font:400 19px 'Xiaolai SC',Nunito,sans-serif;letter-spacing:.12em;padding:10px 34px;transition:background .3s,box-shadow .3s}
@@ -35,7 +37,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #intro .ghost{font-size:15px;font-weight:400}
 #intro .privacy{opacity:.75}
 #intro button:focus-visible{outline-color:var(--glow)}
-@media (max-width:600px){#intro .card{padding:16px}.title .name{font-size:13vw}.card .sub{font-size:15.5px}#intro .privacy{font-size:12.5px}}
+@media (max-width:600px){#intro .card{padding:16px}.title .s{font-size:19vw;margin-left:-.7em}.title .d{font-size:17vw;margin-left:.3em}.card .sub{font-size:15.5px}#intro .privacy{font-size:12.5px}}
 .card p{font-size:17px;line-height:1.5;margin:0 0 26px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
 button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;min-height:48px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -75,7 +77,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div id="intro">
   <div class="card">
-    <h1 class="title"><span class="w">Welcome</span><span class="w">to</span><span class="name">Cloudy_Cloudy</span></h1>
+    <h1 class="title"><span class="w">Welcome</span><span class="w">to</span><span class="name" aria-label="Cloudy_Cloudy"><span class="s">Cloudy</span><span class="d">Cloudy</span></span></h1>
     <p class="sub">伸出手，把一朵云握在掌心，轻轻捏一捏。<br>松开手，它就会飘回家。</p>
     <button class="primary" id="go">打开摄像头</button><br>
     <button class="ghost" id="mouse">用鼠标试试</button>
