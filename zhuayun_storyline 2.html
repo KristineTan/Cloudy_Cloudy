@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>抓云 · Catch a Cloud</title>
+<title>抓云</title>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#7fa9dc;font-family:Nunito,system-ui,sans-serif;color:#3d5a85}
@@ -56,24 +56,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="intro">
   <div class="card">
     <h1>抓云</h1>
-    <div class="sub">Catch a cloud</div>
-    <p>Reach up, close your hand around a cloud, and give it a squeeze. Let go and it floats home.</p>
-    <button class="primary" id="go">Turn on camera</button><br>
-    <button class="ghost" id="mouse">Try with a mouse instead</button>
-    <div class="privacy">Your camera never leaves this device. Nothing is recorded or uploaded.</div>
+    <div class="sub">伸手，抓一朵云</div>
+    <p>伸出手，把一朵云握在掌心，轻轻捏一捏。松开手，它就会飘回家。</p>
+    <button class="primary" id="go">打开摄像头</button><br>
+    <button class="ghost" id="mouse">用鼠标试试</button>
+    <div class="privacy">摄像头画面只留在这台设备上，不会被录下，也不会被上传。</div>
   </div>
 </div>
 
 <div id="hint" class="hide"></div>
 <div id="note"></div>
-<div id="bar"><button id="tsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tsPanel">Cloud sound</button><button id="snd">Sound on</button></div>
-<div id="tsPanel" role="dialog" aria-label="Choose the cloud touch sound" hidden>
-  <div class="tsHead">Which sounds most like a cloud?</div>
-  <div class="tsSub">Pick one. Tap to hear it. Your choice is used every time you touch a cloud.</div>
+<div id="bar"><button id="tsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tsPanel">云的声音</button><button id="snd">声音：开</button></div>
+<div id="tsPanel" role="dialog" aria-label="选择触碰云朵的声音" hidden>
+  <div class="tsHead">哪一种最像云？</div>
+  <div class="tsSub">选一个，点一下就能听到。之后每次碰到云，都会是这个声音。</div>
   <div id="tsList"></div>
 </div>
-<div id="feel" role="group" aria-label="How you are feeling"><span>I’m feeling</span><button id="blank" aria-haspopup="true">______</button>
-  <div id="opts"><button data-m="upset">upset</button><button data-m="calm">calm</button><button data-m="happy">happy</button><button data-m="anxious">anxious</button></div></div>
+<div id="feel" role="group" aria-label="你现在的感受"><span>我现在感到</span><button id="blank" aria-haspopup="true">______</button>
+  <div id="opts"><button data-m="upset">难过</button><button data-m="calm">平静</button><button data-m="happy">开心</button><button data-m="anxious">焦虑</button></div></div>
 
 <script type="module">
 {
@@ -249,7 +249,7 @@ function initGL(){
 }
 let glOK = !!gl;
 if (glOK){ try { initGL(); } catch(e){ console.error(e); glOK = false; } }
-glc.addEventListener('webglcontextlost', e => { e.preventDefault(); glOK = false; useCPU('Your graphics card needed a break, so the clouds switched to backup mode.'); });
+glc.addEventListener('webglcontextlost', e => { e.preventDefault(); glOK = false; useCPU('显卡需要歇一会儿，云朵切换到了备用模式。'); });
 
 function resize(){
   dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; U = Math.min(W, H) / 800;
@@ -381,43 +381,43 @@ const FOAM = {   // numbers taken from the recording's three sections
 };
 
 const TOUCH = [
-  { id:'f-mic', group:'foam', name:'Foam on the mic', tag:'38:00',
+  { id:'f-mic', group:'foam', name:'慢慢陷进湿润的云里', tag:'38:00',
     desc:'A slow, deep squish that swells in and melts away, with a fine wet crackle on top. Built from the white foam being pressed onto the microphones.',
     play(t, k, pan){ foamStroke(FOAM.mic, t, k, pan); } },
-  { id:'f-hands', group:'foam', name:'Hands in foam', tag:'38:00',
+  { id:'f-hands', group:'foam', name:'指缝间绵绵碎碎的温柔', tag:'38:00',
     desc:'Denser and more crumbly, with almost no high sound at all. Built from the hands squishing the green and white foam.',
     play(t, k, pan){ foamStroke(FOAM.hands, t, k, pan); } },
-  { id:'f-spoon', group:'foam', name:'Spoon in cream', tag:'11:00',
+  { id:'f-spoon', group:'foam', name:'轻快地掠过一团绵软', tag:'11:00',
     desc:'A quicker scoop with a bit more wet crackle. Built from the wooden spoon moving through the cream.',
     play(t, k, pan){ foamStroke(FOAM.spoon, t, k, pan); } },
-  { id:'f-gentle', group:'foam', name:'Gentle press', tag:'calmest',
+  { id:'f-gentle', group:'foam', name:'最轻最慢的一次依偎', tag:'calmest',
     desc:'The foam-on-the-mic sound, slowed down and softened. Fewer crackles and a longer swell, for the calmest touch.',
     play(t, k, pan){ foamStroke(FOAM.gentle, t, k, pan); } },
-  { id:'f-release', group:'foam', name:'Squish and release', tag:'two parts',
+  { id:'f-release', group:'foam', name:'按下去，又轻轻松开', tag:'two parts',
     desc:'A press followed by a short, crackly lift as the foam lets go, the way the recording sounds when fingers pull back out.',
     play(t, k, pan){ foamStroke(FOAM.mic, t, k * .9, pan); foamStroke(FOAM.lift, t + .5, k * .8, pan); } },
-  { id:'now', name:'Soft pillow (original)', tag:'original',
+  { id:'now', name:'心事撞到柔软枕头', tag:'original',
     desc:'The first touch sound: a low, cushioned thump with a soft note under it.',
     play(t, k, pan, pitch){ fwump(k, pitch, panX(pan)); } },
-  { id:'breath', name:'Soft breath', tag:'air',
+  { id:'breath', name:'像刷子一样沙沙的声音', tag:'air',
     desc:'A short, airy puff, like breathing on glass. It has no low end and no hit, so repeated pokes blur into a breeze.',
     play(t, k, pan){ const n = tSrc(whiteBuf, t, 1); const f = tFilt('bandpass', 900, .8); f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(1300, t + .25); f.frequency.exponentialRampToValueAtTime(800, t + .7);
       const g = ac.createGain(); env(g, t, .16 * k, .09, .5); n.connect(f).connect(g); tOut(g, .35, pan); } },
-  { id:'cotton', name:'Cotton brush', tag:'texture',
+  { id:'cotton', name:'丝丝缕缕拂过指尖', tag:'texture',
     desc:'A light, silky swish, like a hand brushing over cotton wool. The quietest and most tactile option.',
     play(t, k, pan){ const n = tSrc(whiteBuf, t, .7, 1.2); const hp = tFilt('highpass', 1800, .5); const f = tFilt('bandpass', 3000, .9);
       f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(4200, t + .3);
       const g = ac.createGain(); env(g, t, .11 * k, .06, .32); n.connect(hp).connect(f).connect(g); tOut(g, .3, pan); } },
-  { id:'bubble', name:'Water bubble', tag:'round',
+  { id:'bubble', name:'一颗小气泡慢慢浮上来', tag:'round',
     desc:'A rounded, gentle "bloop" that rises a little, like a bubble in still water. It is soft and playful and matches the rain drops.',
     play(t, k, pan){ const p = scaleNote(5 + (Math.random() * 5 | 0)); const o = ac.createOscillator(); o.frequency.setValueAtTime(p * .62, t); o.frequency.exponentialRampToValueAtTime(p, t + .14);
       const lp = tFilt('lowpass', 1400, .5); const g = ac.createGain(); env(g, t, .09 * k, .03, .32); o.connect(lp).connect(g); tOut(g, .5, pan); o.start(t); o.stop(t + .5); } },
-  { id:'sparkle', name:'Sparkle dust', tag:'shimmer',
+  { id:'sparkle', name:'雾里闪过三点微光', tag:'shimmer',
     desc:'Three tiny, high notes that trickle out one after another, like light catching mist. Bright and magical without any thump.',
     play(t, k, pan){ const base = 10 + (Math.random() * 3 | 0); [0, 1, 2].forEach(i => { const tt = t + i * .055 + Math.random() * .02, o = ac.createOscillator(); o.frequency.value = scaleNote(base + i * 2);
       const g = ac.createGain(); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.022 * k, tt + .02); g.gain.exponentialRampToValueAtTime(.0001, tt + .9);
       o.connect(g); tOut(g, .75, pan + (i - 1) * .2); o.start(tt); o.stop(tt + 1); }); } },
-  { id:'bowl', name:'Singing bowl touch', tag:'tonal',
+  { id:'bowl', name:'一声温暖的余音慢慢晕开', tag:'tonal',
     desc:'One soft, warm tone that fades in instead of striking, with a long gentle tail. The most meditative option, but it is musical, so it is the most noticeable.',
     play(t, k, pan){ const f0 = scaleNote(Math.random() * 5 | 0) * 2; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05 * k, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
       [[1, 1], [2.01, .18]].forEach(([m, a]) => { const o = ac.createOscillator(); o.frequency.value = f0 * m; const og = ac.createGain(); og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + 2.5); });
@@ -560,7 +560,7 @@ function audioTick(){
 document.getElementById('snd').onclick = e => {
   initAudio(); soundOn = !soundOn;
   if (master) master.gain.setTargetAtTime(soundOn ? VOL : 0, ac.currentTime, .4);   // fade, never cut
-  e.target.textContent = soundOn ? 'Sound on' : 'Sound off';
+  e.target.textContent = soundOn ? '声音：开' : '声音：关';
 };
 
 /* ================= clouds ================= */
@@ -610,7 +610,7 @@ function grab(h, c, ax, ay){
   if (!c || c.held) return;
   c.held = h; h.cloud = c; c.ox = c.x - ax; c.oy = c.y - ay;
   c.wv += 7; touchSound(.9, .9 + Math.random() * .25, c.x);
-  if (!caughtOnce){ caughtOnce = true; setHint(mode === 'cam' ? 'Squeeze tighter to wring out rain. Open your hand to let go' : 'Hold longer to squeeze harder. Release to let it go', 6000); }
+  if (!caughtOnce){ caughtOnce = true; setHint(mode === 'cam' ? '再握紧一点，就能把雨拧出来。张开手，放它走' : '按得越久，捏得越紧。松开，就放它走', 6000); }
 }
 function release(h){
   const c = h.cloud; if (!c) return;
@@ -890,7 +890,7 @@ const feelEl = document.getElementById('feel'), blank = document.getElementById(
 blank.onclick = () => { opts.hidden = !opts.hidden; };
 opts.querySelectorAll('button').forEach(b => b.onclick = () => {
   opts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  blank.textContent = b.dataset.m; opts.hidden = true; initAudio(); setFeeling(b.dataset.m); feelChime(b.dataset.m);
+  blank.textContent = b.textContent; opts.hidden = true; initAudio(); setFeeling(b.dataset.m); feelChime(b.dataset.m);
 });
 const darkMood = () => story.mood === 'upset' || story.mood === 'anxious';
 function setFeeling(m){
@@ -943,7 +943,7 @@ async function ensureFace(){
     const opts = d => ({baseOptions: {modelAssetPath: FACE_MODEL, delegate: d}, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true});
     try { faceLm = await FaceLandmarker.createFromOptions(fs, opts('GPU')); }
     catch(e) { faceLm = await FaceLandmarker.createFromOptions(fs, opts('CPU')); }
-  } catch(e) { note('Face reading couldn’t load, so squeeze the dark clouds white to bring the sun.'); }
+  } catch(e) { note('表情识别没能加载。把乌云都捏白，太阳就会出来。'); }
   faceLoading = false;
 }
 function processFace(res, dt){
@@ -1162,14 +1162,14 @@ function verifyGL(order){
   if (glVerified || !glOK || !order.length) return;
   glChecks++;
   if (glChecks < 6) return;
-  if (gl.getError() !== gl.NO_ERROR && glChecks > 8){ useCPU('Your graphics driver couldn’t draw the 3D clouds, so they’re in backup mode.'); return; }
+  if (gl.getError() !== gl.NO_ERROR && glChecks > 8){ useCPU('显卡画不出立体的云朵，已切换到备用模式。'); return; }
   const c = order[0], r = Math.max(4, Math.round(c.R * GL_SCALE * .5));
   const x0 = Math.round(c.x * GL_SCALE - r), y0 = Math.round(glc.height - c.y * GL_SCALE - r * .6);
   const px = new Uint8Array(4 * r * 2 * r);
   try { gl.readPixels(clamp(x0, 0, glc.width - 2 * r), clamp(y0, 0, glc.height - r), 2 * r, r, gl.RGBA, gl.UNSIGNED_BYTE, px); } catch(e){}
   let hit = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 40) hit++;
   if (hit > 10){ glVerified = true; return; }
-  if (glChecks > 40) useCPU('Your graphics driver couldn’t draw the 3D clouds, so they’re in backup mode.');
+  if (glChecks > 40) useCPU('显卡画不出立体的云朵，已切换到备用模式。');
 }
 function skyGradient(x, alphaTop, alphaMid){
   const g = x.createLinearGradient(0, 0, 0, H);
@@ -1241,16 +1241,16 @@ requestAnimationFrame(frame);
 const intro = document.getElementById('intro');
 function startMouse(){
   initAudio(); mode = 'mouse'; intro.classList.add('hide'); feelEl.classList.add('show');
-  setHint('Press and hold on a cloud to catch it, then drag it anywhere', 7000);
+  setHint('按住一朵云就能抓住它，再拖到任何地方', 7000);
 }
 document.getElementById('mouse').onclick = startMouse;
 document.getElementById('go').onclick = async () => {
-  initAudio(); intro.classList.add('hide'); setHint('Waking up the clouds…');
+  initAudio(); intro.classList.add('hide'); setHint('云朵正在醒来…');
   try {
     const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 1280}, height: {ideal: 720}, facingMode: 'user'}, audio: false});
     video.srcObject = stream; await video.play(); mode = 'cam'; feelEl.classList.add('show');
   } catch(e) {
-    mode = 'mouse'; setHint("Couldn't open the camera, so here's mouse mode for now", 7000); return;
+    mode = 'mouse'; setHint("没能打开摄像头，先用鼠标试试吧", 7000); return;
   }
   try {
     const {FilesetResolver, HandLandmarker} = await import(MP + '/vision_bundle.mjs');
@@ -1258,21 +1258,20 @@ document.getElementById('go').onclick = async () => {
     const opts = d => ({baseOptions: {modelAssetPath: MODEL, delegate: d}, runningMode: 'VIDEO', numHands: 2});
     try { landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
     catch(e) { landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
-    setHint('Touch, poke or flick the clouds. Make a fist or pinch to catch one', 9000);
+    setHint('摸一摸、戳一戳、弹一弹云朵。握拳或捏一下，就能抓住一朵', 9000);
   } catch(e) {
-    setHint("Hand tracking couldn't load (check your internet). The mouse still works", 8000);
+    setHint("手势识别没能加载（请检查网络），鼠标依然可以用", 8000);
   }
 };
 
 /* ----- the cloud-sound picker ----- */
 {
   const btn = document.getElementById('tsBtn'), panel = document.getElementById('tsPanel'), listEl = document.getElementById('tsList');
-  const short = {'f-mic':'Deep, slow squish with a fine wet crackle', 'f-hands':'Denser and crumbly, like hands in foam', 'f-spoon':'A quick scoop through cream', 'f-gentle':'The softest, slowest squish', 'f-release':'A press, then a crackly lift',
-    now:'The original cushioned thump', breath:'An airy puff, like breath on glass', cotton:'A light, silky swish', bubble:'A gentle rising bloop', sparkle:'Three tiny, high notes', bowl:'One warm tone that fades in'};
+  const short = {'f-mic':'深深地、慢慢地，带着细细的湿润', 'f-hands':'更密、更酥，像揉碎的绵软', 'f-spoon':'轻轻一舀，带一点湿润的轻响', 'f-gentle':'最柔、最慢的一下', 'f-release':'一按，一松，带一串细碎的轻响', 'now':'闷闷地、软软地落下', 'breath':'轻轻一拂，沙沙作响', 'cotton':'最安静的一缕丝滑', 'bubble':'圆圆的、轻轻上扬', 'sparkle':'三声细小清亮的叮', 'bowl':'温暖的一声，慢慢淡去'};
   const render = () => {
     listEl.textContent = ''; let grp = null;
     TOUCH.forEach(o => {
-      const g = o.group === 'foam' ? 'Foam' : 'Soft and airy';
+      const g = o.group === 'foam' ? '绵软如泡沫' : '轻柔如空气';
       if (g !== grp){ grp = g; const h = document.createElement('div'); h.className = 'tsGroup'; h.textContent = g; listEl.appendChild(h); }
       const b = document.createElement('button'); b.setAttribute('aria-pressed', o.id === touchId);
       b.innerHTML = `${o.name}<span>${short[o.id] || ''}</span>`;
@@ -1286,7 +1285,7 @@ document.getElementById('go').onclick = async () => {
   addEventListener('pointerdown', e => { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn){ panel.hidden = true; btn.setAttribute('aria-expanded', false); } });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden){ panel.hidden = true; btn.setAttribute('aria-expanded', false); btn.focus(); } });
 }
-if (!glOK) useCPU('3D graphics are off in this browser, so the clouds are in backup mode. Turning on hardware acceleration in Chrome settings makes them squishier.');
+if (!glOK) useCPU('这个浏览器关闭了 3D 图形，云朵处于备用模式。在 Chrome 设置里打开硬件加速，云会更绵软。');
 window.__zy = {story, face, processFace, clouds, startMouse, ptr, grab, step, useCPU, hands: () => hands, setHands: v => hands = v, updateGrip};  // testing hook
 }
 </script>

@@ -1,0 +1,200 @@
+<title>云的声音</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* Layout: a single calm column of listening cards under a sky band; each card = one sound you can tap or poke */
+:root{
+  --bg:#eef4fb; --sky:#c9ddf3; --ink:#2d4468; --soft:#5b7395; --card:#ffffff; --line:#d5e2f1; --accent:#3d6db0; --accent-ink:#ffffff; --pick:#e7f0fb;
+  --display:'ZCOOL KuaiLe','Nunito',system-ui,sans-serif; --body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#141c2a; --sky:#1d2b42; --ink:#e3ecf8; --soft:#a5b6cf; --card:#1b2639; --line:#2c3b55; --accent:#8db4ec; --accent-ink:#10192a; --pick:#22324c; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#141c2a; --sky:#1d2b42; --ink:#e3ecf8; --soft:#a5b6cf; --card:#1b2639; --line:#2c3b55; --accent:#8db4ec; --accent-ink:#10192a; --pick:#22324c; color-scheme:dark }
+html,body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+header{background:var(--sky);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.2rem);padding-bottom:1.6rem}
+header .wrap{padding-block:0}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,6vw,48px);margin:0 0 .4rem;text-wrap:balance}
+.lede{margin:0;max-width:62ch;line-height:1.55;color:var(--soft)}
+.howto{display:flex;flex-wrap:wrap;gap:8px 18px;margin:1.4rem 0 1.2rem;font-size:14px;color:var(--soft)}
+.list{display:grid;gap:12px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
+.opt.now{background:var(--pick)}
+.opt h2{margin:0;font-size:18px;font-weight:800;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.group{margin:14px 0 2px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--soft)}
+.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--soft)}
+.opt p{margin:0;grid-column:1;line-height:1.5;color:var(--soft);min-width:0}
+.btns{grid-column:2;grid-row:1 / span 2;display:flex;gap:8px}
+button{font:inherit;font-weight:800;font-size:14px;border-radius:999px;padding:10px 16px;min-height:42px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent;color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.pad{margin:22px 0 8px;border:1.5px dashed var(--line);border-radius:18px;padding:18px;display:grid;gap:10px}
+.pad h2{margin:0;font-size:16px;font-weight:800}
+.pad select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+#cloud{height:160px;border-radius:999px;background:radial-gradient(ellipse at 40% 40%,var(--card),var(--sky));border:1px solid var(--line);display:grid;place-items:center;color:var(--soft);font-weight:600;touch-action:none;user-select:none;cursor:pointer}
+.sources{margin-top:30px;font-size:13px;color:var(--soft);line-height:1.6}
+.sources a{color:var(--accent)}
+@media (max-width:560px){ .opt{grid-template-columns:1fr} .btns{grid-column:1;grid-row:auto} }
+</style>
+
+<header><div class="wrap">
+  <h1>云的声音</h1>
+  <p class="lede">当手碰到、戳到一朵云时，会听到什么？这里是所有可以选的声音。最上面的几种，是照着你发来的录音重新做的：深深的、软软的陷落，由成百上千个细小的轻响组成，表面浮着一层淡淡的湿润声。所有声音都和抓云里的一样，是用代码生成的，不需要任何音频文件。</p>
+</div></header>
+
+<div class="wrap">
+  <div class="howto"><span><b>听一下</b>：播放一次触碰。</span><span><b>连戳五下</b>：快速连着播放五次，听听连续触碰时的感觉。</span><span>泡沫类的声音戴耳机听效果最好。</span></div>
+
+  <div class="list" id="list"></div>
+
+  <div class="pad">
+    <h2>在云上试一试</h2>
+    <label for="pick">声音</label>
+    <select id="pick"></select>
+    <div id="cloud" role="button" tabindex="0" aria-label="云朵：点一下或滑过它，就能听到选中的声音">点一下，或用手指从云上滑过</div>
+  </div>
+
+  <div class="sources">
+    第一轮的柔和声音，参考了平静、冥想类应用里的轻柔提示音，以及免费音效库里的“轻柔气流”和“云朵”音效。它们的共同点是：开头慢、没有尖锐的咔嗒声、没有低沉的闷响，用空气声或轻柔的高音代替敲击。
+    泡沫类的声音，是测量你发来的录音后做出来的（Vito ASMR 视频里 11:00 左右和 38:00 左右的片段）。录音里大约 85% 的声音落在 80 到 200 赫兹之间，由每秒成百上千个随机的细小轻响组成，而不是几个大气泡；上面浮着一层很轻的湿润声，大约在 1 到 1.5 千赫。每一下都在 30 到 120 毫秒里慢慢涌起，再用 50 到 90 毫秒淡去。因为声音很低，笔记本电脑的扬声器会丢掉大部分，所以请戴耳机听。
+    <br>参考来源：
+    <a href="https://www.youtube.com/watch?v=iHR27dmoKQ4" target="_blank" rel="noopener">Vito ASMR (your recording's source)</a> ·
+    <a href="https://www.youtube.com/watch?v=DY3ReiVDf0w&amp;t=749s" target="_blank" rel="noopener">Vito ASMR, Cloud Cotton Foam</a> ·
+    <a href="https://artlist.io/sfx/track/asmr---shaving-cream-hand-squeezing-squishy-/72197" target="_blank" rel="noopener">Shaving cream squeezing (Artlist)</a> ·
+    <a href="https://www.premiumbeat.com/sv/royalty-free-sfx/asmr-slime-crunchy-foam-foam-20269" target="_blank" rel="noopener">Crunchy foam slime (PremiumBeat)</a> ·
+    <a href="https://en.pifferia.com/blogs/pifferiatalk/the-irresistible-pop-unpacking-the-science-behind-crunchy-slime-asmr" target="_blank" rel="noopener">Why crunchy slime ASMR works</a> ·
+    <a href="https://echochamberworks.itch.io/game-ui-sounds-that-feel-good" target="_blank" rel="noopener">Game UI sounds that feel good</a> ·
+    <a href="https://mixkit.co/free-sound-effects/whoosh/" target="_blank" rel="noopener">Mixkit whoosh effects</a> ·
+    <a href="https://elevenlabs.io/sound-effects/soft-whoosh" target="_blank" rel="noopener">ElevenLabs soft whoosh</a> ·
+    <a href="https://elevenlabs.io/sound-effects/clouds" target="_blank" rel="noopener">ElevenLabs cloud sounds</a> ·
+    <a href="https://pixabay.com/ro/sound-effects/search/cloud/" target="_blank" rel="noopener">Pixabay cloud sounds</a>
+  </div>
+</div>
+
+<script>
+let ac, dry, wetIn, white, brown;
+const PENTA = [220, 246.94, 277.18, 329.63, 369.99];
+const note = (deg) => PENTA[deg % 5] * 2 ** Math.floor(deg / 5);
+function init(){
+  if (ac){ if (ac.state === 'suspended') ac.resume(); return; }
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3; comp.knee.value = 18;
+  const master = ac.createGain(); master.gain.value = .9; master.connect(comp).connect(ac.destination);
+  dry = ac.createGain(); dry.connect(master);
+  wetIn = ac.createGain(); const v = ac.createConvolver(); const len = ac.sampleRate * 4 | 0, b = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++){ const t = i / len; lp += ((Math.random()*2-1) - lp) * (.5 - .42 * t); d[i] = lp * Math.pow(1 - t, 2.6) * Math.min(1, i / 500); } }
+  v.buffer = b; const wo = ac.createGain(); wo.gain.value = .55; wetIn.connect(v).connect(wo).connect(master);
+  const n = ac.sampleRate * 2; white = ac.createBuffer(1, n, ac.sampleRate); brown = ac.createBuffer(1, n, ac.sampleRate);
+  const w = white.getChannelData(0), br = brown.getChannelData(0); let x = 0;
+  for (let i = 0; i < n; i++){ w[i] = (Math.random()*2-1) * .5; x = (x + .02 * (Math.random()*2-1)) / 1.02; br[i] = x * 3.5; }
+}
+function out(node, wet, pan = 0){ let n = node; if (ac.createStereoPanner){ const p = ac.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; } n.connect(dry); const s = ac.createGain(); s.gain.value = wet; n.connect(s).connect(wetIn); }
+function env(g, t, peak, a, d){ g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function src(buf, t, dur, rate = 1){ const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.start(t, Math.random() * 1.5); s.stop(t + dur); return s; }
+function filt(type, f, q = .7){ const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+
+
+// ---- real foam, measured from the recording (Vito ASMR: cream + wooden spoon, foam squished by hand and on the mics) ----
+// What the recording shows: almost all the energy sits low (80-200 Hz), made of hundreds of tiny, random pops per second;
+// a faint wet crackle rides on top around 1-1.5 kHz; each squish swells in over 30-120 ms and fades in about 50-90 ms. No sharp hit.
+function clicks(len, sr, rate, dur, shape, sharp){
+  const b = ac.createBuffer(1, len, sr), d = b.getChannelData(0); let s = 0, wob = 1;
+  while (true){
+    s += -Math.log(1 - Math.random()) / rate; if (s >= dur) break;
+    wob += (.55 + Math.random() * .9 - wob) * .08;                     // the squish flickers, it is never steady
+    const a = Math.pow(Math.random(), sharp) * shape(s) * wob * (Math.random() < .5 ? -1 : 1), i = s * sr | 0;
+    d[i] += a; if (i + 1 < len) d[i + 1] -= a * .45;
+  }
+  return b;
+}
+function foamStroke(o, t, k, pan){
+  const sr = ac.sampleRate, len = Math.ceil(sr * (o.dur + .05));
+  const shape = s => s < o.rise ? Math.pow(s / o.rise, 1.5) : s > o.dur - o.fall ? Math.max(0, (o.dur - s) / o.fall) : 1;
+  // the low, crumbly body
+  const lo = ac.createBufferSource(); lo.buffer = clicks(len, sr, o.lowRate, o.dur, shape, 2.2);
+  const hp = filt('highpass', 38, .7), l1 = filt('lowpass', o.lowF, .75), l2 = filt('lowpass', o.lowF * 2.4, .5), lg = ac.createGain(); lg.gain.value = o.lowG * k * 7;
+  lo.connect(hp).connect(l1).connect(l2).connect(lg); out(lg, o.wet, pan); lo.start(t);
+  // the faint wet crackle on top, strongest at the peak of the squish
+  const mi = ac.createBufferSource(); mi.buffer = clicks(len, sr, o.midRate, o.dur, s => Math.pow(shape(s), 1.5), 1.4);
+  const bp = filt('bandpass', o.midF, o.midQ), ml = filt('lowpass', 2200, .7), mg = ac.createGain(); mg.gain.value = o.midG * k * 7;
+  mi.connect(bp).connect(ml).connect(mg); out(mg, o.wet * .8, pan); mi.start(t);
+}
+const FOAM = {   // numbers taken from the recording's three sections
+  spoon:  {dur:.38, rise:.035, fall:.05, lowRate:700,  lowF:170, lowG:.9,  midRate:60, midF:1500, midQ:.8, midG:.28,  wet:.18},
+  hands:  {dur:.45, rise:.06,  fall:.065, lowRate:1200, lowF:140, lowG:.9,  midRate:45, midF:1150, midQ:2,  midG:.2, wet:.2},
+  mic:    {dur:.5,  rise:.12,  fall:.09, lowRate:900,  lowF:160, lowG:.85, midRate:70, midF:1400, midQ:1,  midG:.18, wet:.2},
+  gentle: {dur:.6,  rise:.16,  fall:.15, lowRate:500,  lowF:150, lowG:.95, midRate:35, midF:1250, midQ:1.2, midG:.12, wet:.25},
+  lift:   {dur:.28, rise:.04,  fall:.08, lowRate:600,  lowF:180, lowG:.6,  midRate:110, midF:1450, midQ:.9, midG:.3, wet:.2},
+};
+
+const SOUNDS = [
+  { id:'f-mic', group:'foam', name:'慢慢陷进湿润的云里', tag:'最像云',
+    desc:'一下深深的、慢慢的陷落，软软地涌上来，又悄悄化开，表面浮着一层细细的湿润轻响。',
+    play(t, k, pan){ foamStroke(FOAM.mic, t, k, pan); } },
+  { id:'f-hands', group:'foam', name:'指缝间绵绵碎碎的温柔', tag:'绵密',
+    desc:'更密一些、更酥一些，几乎没有一点尖细的声音，像把一团绵软轻轻揉碎在掌心。',
+    play(t, k, pan){ foamStroke(FOAM.hands, t, k, pan); } },
+  { id:'f-spoon', group:'foam', name:'轻快地掠过一团绵软', tag:'轻快',
+    desc:'更轻快的一下，像从柔软里轻轻舀起一勺，多了一点湿润的细响。',
+    play(t, k, pan){ foamStroke(FOAM.spoon, t, k, pan); } },
+  { id:'f-gentle', group:'foam', name:'最轻最慢的一次依偎', tag:'最安静',
+    desc:'把第一种声音放慢、放轻，碎响更少，涌起得更久，是最安静的一次触碰。',
+    play(t, k, pan){ foamStroke(FOAM.gentle, t, k, pan); } },
+  { id:'f-release', group:'foam', name:'按下去，又轻轻松开', tag:'一按一松',
+    desc:'先轻轻按下去，再慢慢松开，松开时有一小串细碎的轻响，像柔软舍不得放手。',
+    play(t, k, pan){ foamStroke(FOAM.mic, t, k * .9, pan); foamStroke(FOAM.lift, t + .5, k * .8, pan); } },
+  { id:'now', name:'心事撞到柔软枕头', tag:'最初的声音',
+    desc:'闷闷的、软软的一下，底下垫着一个轻轻的音符。单独听很温柔，连着戳几下会有一点像鼓点。',
+    play(t, k, pan){ const n = src(brown, t, .9); const f = filt('lowpass', 770, .4); f.frequency.setValueAtTime(770, t); f.frequency.exponentialRampToValueAtTime(170, t + .6);
+      const g = ac.createGain(); env(g, t, .34 * k, .04, .6); n.connect(f).connect(g); out(g, .25, pan);
+      const o = ac.createOscillator(); o.frequency.value = note(Math.random() * 5 | 0); const g2 = ac.createGain(); env(g2, t, .07 * k, .03, 1.1); o.connect(g2); out(g2, .5, pan); o.start(t); o.stop(t + 1.3); } },
+  { id:'breath', name:'像刷子一样沙沙的声音', tag:'空气',
+    desc:'短短的一阵沙沙声，像轻轻刷过。没有低沉，也没有敲击感，连着戳几下会融成一阵微风。',
+    play(t, k, pan){ const n = src(white, t, 1); const f = filt('bandpass', 900, .8); f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(1300, t + .25); f.frequency.exponentialRampToValueAtTime(800, t + .7);
+      const g = ac.createGain(); env(g, t, .16 * k, .09, .5); n.connect(f).connect(g); out(g, .35, pan); } },
+  { id:'cotton', name:'丝丝缕缕拂过指尖', tag:'丝滑',
+    desc:'轻盈、丝滑的一拂，像手指拂过一团棉絮。是最安静、最有触感的一种。',
+    play(t, k, pan){ const n = src(white, t, .7, 1.2); const hp = filt('highpass', 1800, .5); const f = filt('bandpass', 3000, .9);
+      f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(4200, t + .3);
+      const g = ac.createGain(); env(g, t, .11 * k, .06, .32); n.connect(hp).connect(f).connect(g); out(g, .3, pan); } },
+  { id:'bubble', name:'一颗小气泡慢慢浮上来', tag:'圆润',
+    desc:'圆圆的、温柔的一声，微微上扬，像静水里慢慢浮起的一颗小气泡，和雨滴声很相配。',
+    play(t, k, pan){ const p = note(5 + (Math.random() * 5 | 0)); const o = ac.createOscillator(); o.frequency.setValueAtTime(p * .62, t); o.frequency.exponentialRampToValueAtTime(p, t + .14);
+      const lp = filt('lowpass', 1400, .5); const g = ac.createGain(); env(g, t, .09 * k, .03, .32); o.connect(lp).connect(g); out(g, .5, pan); o.start(t); o.stop(t + .5); } },
+  { id:'sparkle', name:'雾里闪过三点微光', tag:'微光',
+    desc:'三个细小、清亮的音一个接一个落下，像光落在薄雾上。明亮又梦幻，没有一点闷响。',
+    play(t, k, pan){ const base = 10 + (Math.random() * 3 | 0); [0, 1, 2].forEach(i => { const tt = t + i * .055 + Math.random() * .02, o = ac.createOscillator(); o.frequency.value = note(base + i * 2);
+      const g = ac.createGain(); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.022 * k, tt + .02); g.gain.exponentialRampToValueAtTime(.0001, tt + .9);
+      o.connect(g); out(g, .75, pan + (i - 1) * .2); o.start(tt); o.stop(tt + 1); }); } },
+  { id:'bowl', name:'一声温暖的余音慢慢晕开', tag:'悠长',
+    desc:'一声柔和温暖的音，慢慢浮现而不是敲响，尾音悠长。最像冥想，但因为有旋律，也最容易被注意到。',
+    play(t, k, pan){ const f0 = note(Math.random() * 5 | 0) * 2; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05 * k, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
+      [[1, 1], [2.01, .18]].forEach(([m, a]) => { const o = ac.createOscillator(); o.frequency.value = f0 * m; const og = ac.createGain(); og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + 2.5); });
+      out(g, .7, pan); } },
+];
+
+const list = document.getElementById('list'), pick = document.getElementById('pick');
+let lastGroup = null;
+SOUNDS.forEach(s => {
+  const grp = s.group || 'soft';
+  if (grp !== lastGroup){ lastGroup = grp; const h = document.createElement('h3'); h.className = 'group'; h.textContent = grp === 'foam' ? '绵软如泡沫（照着录音做的）' : '轻柔如空气'; list.appendChild(h); }
+  const el = document.createElement('div'); el.className = 'opt' + (s.id === 'now' ? ' now' : '');
+  el.innerHTML = `<h2>${s.name} <span class="tag">${s.tag}</span></h2><p>${s.desc}</p><div class="btns"><button id="play-${s.id}">听一下</button><button class="ghost" id="poke-${s.id}">连戳五下</button></div>`;
+  list.appendChild(el);
+  el.querySelector('#play-' + s.id).onclick = () => { init(); s.play(ac.currentTime + .02, .8, 0); };
+  el.querySelector('#poke-' + s.id).onclick = () => { init(); for (let i = 0; i < 5; i++) s.play(ac.currentTime + .02 + i * .36, .35 + Math.random() * .3, (Math.random() - .5) * .8); };
+  const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name; pick.appendChild(opt);
+});
+pick.value = 'f-mic';
+const cloud = document.getElementById('cloud'); let lastT = 0, down = false;
+function touchAt(e, force){
+  init(); const now = performance.now(); if (!force && now - lastT < 350) return; lastT = now;
+  const r = cloud.getBoundingClientRect(), x = e.clientX != null ? (e.clientX - r.left) / r.width : .5;
+  SOUNDS.find(s => s.id === pick.value).play(ac.currentTime + .01, force ? .7 : .45, (x - .5) * 1.2);
+}
+cloud.addEventListener('pointerdown', e => { down = true; touchAt(e, true); });
+cloud.addEventListener('pointermove', e => { if (down || e.pointerType === 'mouse') touchAt(e, false); });
+addEventListener('pointerup', () => down = false);
+cloud.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); touchAt({}, true); } });
+</script>
