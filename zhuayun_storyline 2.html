@@ -1217,7 +1217,7 @@ function drawHand(h){
   fxx.fillStyle = h.closed ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.14)'; fxx.fill();
   fxx.lineWidth = 2.5; fxx.strokeStyle = 'rgba(255,255,255,.85)'; fxx.stroke();
 }
-// a dark cloud nobody has touched, still keeping the sun away, gets a small crayon face: "squeeze me".
+// the last one or two dark clouds keeping the sun away get a small crayon face: "squeeze me".
 // The lines are drawn with a slight wobble that re-draws a few times a second ("line boil"), like an animated sketch.
 let hdFade = 1;
 function hdRng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -1261,13 +1261,13 @@ function crayonFace(x, y, r, rng, blink){
 }
 
 function drawHintFaces(){
-  // it shows once the person has wrung at least one cloud white, or after 10 s of gloom without doing so;
-  // once every cloud has been touched, any that still hold rain show it too
+  // a fallback, not a nudge: it only shows when the person has been under the dark sky for over a minute
+  // and just one or two dark clouds are left still holding the sun back
   const t = performance.now() / 1000, boil = Math.floor(t * 4);   // lines re-drawn 4 times a second
-  const gloomy = story.state === 'gloomy', allTouched = clouds.every(c => c.touched);
-  const ready = gloomy && (clouds.some(c => c.heavy0 > 0 && c.heavyT <= 0) || story.t > 10);
+  const gloomy = story.state === 'gloomy', left = clouds.filter(c => c.heavyT > 0).length;
+  const ready = gloomy && story.t > 60 && left > 0 && left <= 2;
   for (const c of clouds){
-    const want = gloomy && c.heavyT > 0 && !c.held && (allTouched || (ready && !c.touched)) ? 1 : 0;
+    const want = ready && c.heavyT > 0 && !c.held ? 1 : 0;
     c.hintA = (c.hintA || 0) + (want - (c.hintA || 0)) * Math.min(1, sunDt * (want ? 1.5 : 5));
     if (c.hintA < .02) continue;
     const r = c.R * c.sx * 1.3, bob = Math.sin(t * .6 + c.phase) * 5 * U, x = c.x, y = c.y + bob - c.R * .02 * c.sy;
