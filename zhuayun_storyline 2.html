@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>抓云</title>
-<link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Libre+Caslon+Condensed:wght@500&family=Cormorant+Garamond:ital,wght@1,500&family=Noto+Serif+SC:wght@400;900&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Libre+Caslon+Condensed:wght@500&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<!-- 小赖字体 Xiaolai SC (OFL), served as unicode-range slices so only the characters used are downloaded -->
+<link href="https://cdn.jsdelivr.net/npm/@chinese-fonts/xiaolai@3.0.0/dist/Xiaolai/result.css" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#7fa9dc;font-family:Nunito,system-ui,sans-serif;color:#3d5a85}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
@@ -12,7 +14,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #sun{mix-blend-mode:screen}   /* black = no light, so the sun layer only ever adds light */
 #bg{touch-action:none;cursor:grab}
 /* Landing, "film glow": the live sky is blurred into soft golden-hour light, with grain.
-   A tall glowing serif 抓一朵云 is the hero, a handwritten line above it, condensed caps and an italic below. */
+   "Welcome / to" in a small handwritten script, then Cloudy_Cloudy as the tall glowing main title. */
 #intro{--glow:#fff6cf;position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;
   background:linear-gradient(rgba(64,74,58,.42),rgba(150,138,92,.30) 60%,rgba(60,58,40,.45));
   -webkit-backdrop-filter:blur(26px) saturate(1.15);backdrop-filter:blur(26px) saturate(1.15);transition:opacity .9s}
@@ -23,19 +25,17 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #intro.hide{opacity:0;pointer-events:none}
 .card{position:relative;z-index:1;text-align:center;padding:24px;max-width:min(920px,100%);box-sizing:border-box;color:var(--glow)}
 .title{margin:0 0 28px;font-weight:400;text-shadow:0 0 14px rgba(255,238,180,.85),0 0 42px rgba(255,226,150,.55)}
-.title .lead{display:block;font:400 26px/1 'Homemade Apple',cursive;margin-bottom:22px;opacity:.95}
-.title .zh{display:block;font:900 clamp(62px,13vw,150px)/1 'Noto Serif SC','Songti SC',serif;letter-spacing:.04em;white-space:nowrap;transform:scaleY(1.28);margin:18px 0}
-.title .en{display:block;font:500 clamp(36px,5.6vw,64px)/1 'Libre Caslon Condensed','Cormorant Garamond',serif;letter-spacing:.06em;margin-top:26px}
-.title .it{display:block;font:italic 500 26px/1.2 'Cormorant Garamond',serif;margin-top:8px}
-.card .sub{font:400 17px/1.9 'Noto Serif SC','Songti SC',serif;margin:0 auto 26px;max-width:520px;color:#fff8e2;text-shadow:0 0 10px rgba(255,230,170,.45)}
+.title .w{display:block;font:400 clamp(22px,2.6vw,30px)/1.5 'Homemade Apple',cursive;opacity:.95}
+.title .name{display:block;font:500 clamp(50px,9vw,120px)/1 'Libre Caslon Condensed',serif;letter-spacing:.02em;white-space:nowrap;transform:scaleY(1.22);margin:22px 0 .55em}
+.card .sub{font:400 18px/1.9 'Xiaolai SC',Nunito,sans-serif;margin:0 auto 28px;max-width:520px;color:#fff8e2;text-shadow:0 0 10px rgba(255,230,170,.45)}
 #intro .primary{background:rgba(255,246,207,.06);color:var(--glow);border:1px solid #fff2c4;box-shadow:0 0 24px rgba(255,230,160,.35);
-  font:500 20px 'Libre Caslon Condensed','Noto Serif SC',serif;letter-spacing:.12em;padding:10px 34px;transition:background .3s,box-shadow .3s}
+  font:400 19px 'Xiaolai SC',Nunito,sans-serif;letter-spacing:.12em;padding:10px 34px;transition:background .3s,box-shadow .3s}
 #intro .primary:hover{background:rgba(255,246,207,.16);box-shadow:0 0 34px rgba(255,230,160,.55);transform:none}
-#intro .ghost,#intro .privacy{color:#fff2c4;font-family:'Noto Serif SC','Songti SC',serif}
+#intro .ghost,#intro .privacy{color:#fff2c4;font-family:'Xiaolai SC',Nunito,sans-serif}
 #intro .ghost{font-size:15px;font-weight:400}
 #intro .privacy{opacity:.75}
 #intro button:focus-visible{outline-color:var(--glow)}
-@media (max-width:600px){#intro .card{padding:16px}.title .lead{font-size:21px}.title .it{font-size:21px}.card .sub{font-size:15.5px}#intro .privacy{font-size:12.5px}}
+@media (max-width:600px){#intro .card{padding:16px}.title .name{font-size:13vw}.card .sub{font-size:15.5px}#intro .privacy{font-size:12.5px}}
 .card p{font-size:17px;line-height:1.5;margin:0 0 26px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
 button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;min-height:48px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -75,7 +75,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div id="intro">
   <div class="card">
-    <h1 class="title"><span class="lead">another day to</span><span class="zh">抓一朵云</span><span class="en">CATCH A CLOUD</span><span class="it">and let it drift home</span></h1>
+    <h1 class="title"><span class="w">Welcome</span><span class="w">to</span><span class="name">Cloudy_Cloudy</span></h1>
     <p class="sub">伸出手，把一朵云握在掌心，轻轻捏一捏。<br>松开手，它就会飘回家。</p>
     <button class="primary" id="go">打开摄像头</button><br>
     <button class="ghost" id="mouse">用鼠标试试</button>
