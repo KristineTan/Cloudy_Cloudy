@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>抓云</title>
-<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Gochi+Hand&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&family=Delius+Swash+Caps&family=Jost:wght@300;400&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <!-- 小赖字体 Xiaolai SC (OFL), served as unicode-range slices so only the characters used are downloaded -->
 <link href="https://cdn.jsdelivr.net/npm/@chinese-fonts/xiaolai@3.0.0/dist/Xiaolai/result.css" rel="stylesheet">
 <style>
@@ -13,15 +13,29 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #gl,#fx,#sun{pointer-events:none}
 #sun{mix-blend-mode:screen}   /* black = no light, so the sun layer only ever adds light */
 #bg{touch-action:none;cursor:grab}
-#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#3f7fcb,#8fbbea 60%,#e3eef8);transition:opacity .9s}
+/* Landing: a film-poster sky. The live clouds show through a pale wash with a little grain;
+   a loose brush-calligraphy title in ink blue, a beaded hand-lettered wordmark, everything else quiet. */
+#intro{--ink:#1f2d86;position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(rgba(214,232,250,.50),rgba(236,244,252,.62) 55%,rgba(246,250,254,.80));
+  -webkit-backdrop-filter:blur(2px) saturate(.85);backdrop-filter:blur(2px) saturate(.85);transition:opacity .9s}
+#intro::after{content:"";position:absolute;inset:-50%;pointer-events:none;opacity:.16;mix-blend-mode:multiply;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .42 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 #intro.hide{opacity:0;pointer-events:none}
-.card{text-align:center;padding:24px;max-width:680px;color:#fff}
-h1{font-weight:400;margin:0 0 18px;line-height:1;text-shadow:0 8px 30px rgba(20,50,110,.35)}
-h1 .welcome{display:block;font-family:Mali,Nunito,sans-serif;font-weight:700;font-size:clamp(30px,5vw,46px);letter-spacing:.01em}
-h1 .name{display:block;font-family:'Gochi Hand',Nunito,cursive;font-size:clamp(54px,10vw,104px);margin-top:4px;white-space:nowrap}
+.card{position:relative;z-index:1;text-align:center;padding:24px;max-width:min(920px,100%);box-sizing:border-box;color:var(--ink)}
+.mark{font-family:'Delius Swash Caps',Nunito,cursive;font-size:clamp(30px,4.6vw,44px);color:var(--ink);letter-spacing:.02em;margin:0 0 6px;
+  filter:url(#wobble) ;
+  -webkit-mask:radial-gradient(circle,#000 1.4px,transparent 2px) 0 0/4.2px 4.2px;mask:radial-gradient(circle,#000 1.4px,transparent 2px) 0 0/4.2px 4.2px}
+.title{position:relative;display:inline-block;margin:0 0 30px;padding-right:.2em}
+.title .zh{display:block;font-family:'Zhi Mang Xing','Ma Shan Zheng',serif;font-weight:400;font-size:clamp(64px,19vw,184px);line-height:1;letter-spacing:-.02em;white-space:nowrap;transform:rotate(-2deg)}
+.title .en{position:absolute;right:-2em;bottom:-.7em;text-align:left;font:300 15px/1.35 Jost,Nunito,sans-serif;letter-spacing:.02em}
 .xl{font-family:'Xiaolai SC',Nunito,system-ui,sans-serif}
-.card .sub{font-size:20px;line-height:1.6;margin:0 auto 26px;max-width:480px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
-button.xl{font-weight:400;font-size:19px}
+.card .sub{font-size:18px;line-height:1.8;margin:0 auto 26px;max-width:480px;opacity:.9;text-shadow:none}
+#intro .primary{background:transparent;color:var(--ink);border:1.5px solid var(--ink);box-shadow:none;font-weight:400;font-size:18px;padding:11px 30px;transition:background .25s,color .25s}
+#intro .primary:hover{background:var(--ink);color:#fff;transform:none}
+#intro .ghost{color:var(--ink);font-size:15px;opacity:.8}
+#intro .privacy{opacity:.65}
+#intro button:focus-visible{outline-color:var(--ink)}
+@media (max-width:600px){#intro .card{padding:16px}.title{padding-right:0}.title .en{position:static;display:block;margin-top:12px;text-align:center}.card .sub{font-size:16px}}
 .ghost.xl{font-weight:400}
 .card p{font-size:17px;line-height:1.5;margin:0 0 26px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
 button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;min-height:48px}
@@ -62,7 +76,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div id="intro">
   <div class="card">
-    <h1><span class="welcome">Welcome to</span><span class="name">Cloudy_Cloudy</span></h1>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wobble"><feTurbulence baseFrequency=".9" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></svg>
+    <div class="mark" aria-hidden="true">Cloudy_Cloudy</div>
+    <h1 class="title" aria-label="抓一朵云 Cloudy_Cloudy"><span class="zh">抓一朵云</span><span class="en">Catch a cloud,<br>let it drift home</span></h1>
     <p class="sub xl">伸出手，把一朵云握在掌心，轻轻捏一捏。<br>松开手，它就会飘回家。</p>
     <button class="primary xl" id="go">打开摄像头</button><br>
     <button class="ghost xl" id="mouse">用鼠标试试</button>
