@@ -64,6 +64,34 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #tsList button:hover{background:rgba(61,109,176,.08)}
 #tsList button[aria-pressed=true]{background:#3d6db0;color:#fff}
 #tsList button[aria-pressed=true] span{opacity:.9}
+
+/* ---- cloud page UI in the landing page's film-glow look: warm smoky glass, cream type with a soft glow,
+   思源宋体 for Chinese, spaced Barlow Condensed caps for small labels ---- */
+:root{--cream:#fff6dc;--creamLine:rgba(255,242,196,.62);--glass:rgba(66,62,46,.34);--glassHi:rgba(255,246,207,.16)}
+#hint,#note,#feel,#bar button,#tsPanel,#opts button,#after button,#blank{font-family:'Noto Serif SC','Songti SC',serif}
+#hint,#note,#feel,#bar button{background:var(--glass);color:var(--cream);border:1px solid var(--creamLine);
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);
+  box-shadow:0 0 22px rgba(255,226,150,.22),0 6px 22px rgba(40,36,20,.18);text-shadow:0 0 10px rgba(255,230,170,.45)}
+#hint{font-weight:500;letter-spacing:.08em;font-size:15.5px}
+#note{font-weight:500;letter-spacing:.04em}
+#feel{font-weight:500;font-size:16.5px;letter-spacing:.1em}
+#blank{color:var(--cream);font-weight:500;letter-spacing:.06em;border-bottom:1px solid var(--creamLine)}
+#opts button,#after button{background:transparent;color:var(--cream);border:1px solid var(--creamLine);box-shadow:none;
+  font-weight:500;font-size:14.5px;letter-spacing:.1em;text-shadow:0 0 8px rgba(255,230,170,.4);transition:background .3s,box-shadow .3s}
+#opts button:hover,#opts button[aria-pressed=true],#after button:hover{background:var(--glassHi);color:#fffaf0;box-shadow:0 0 18px rgba(255,230,160,.45)}
+#bar button{font-weight:500;letter-spacing:.14em;font-size:14px;transition:background .3s,box-shadow .3s}
+#bar button:hover{background:rgba(90,84,60,.42);box-shadow:0 0 28px rgba(255,230,160,.4)}
+#snd{letter-spacing:0;padding:10px 14px}
+#tsPanel{background:rgba(60,56,40,.62);color:var(--cream);border:1px solid var(--creamLine);border-radius:18px;
+  -webkit-backdrop-filter:blur(20px) saturate(1.1);backdrop-filter:blur(20px) saturate(1.1);box-shadow:0 0 30px rgba(255,226,150,.22),0 14px 40px rgba(30,26,14,.3)}
+.tsHead{font-weight:500;font-size:18px;letter-spacing:.12em;text-shadow:0 0 12px rgba(255,230,170,.5)}
+.tsSub{font-weight:400;letter-spacing:.04em;line-height:1.6}
+.tsGroup{font:500 12px 'Noto Serif SC','Songti SC',serif;letter-spacing:.3em;opacity:.8}
+#tsList button{color:var(--cream);font-weight:500;letter-spacing:.06em;border:1px solid transparent}
+#tsList button span{font-weight:400;letter-spacing:.02em}
+#tsList button:hover{background:var(--glassHi)}
+#tsList button[aria-pressed=true]{background:var(--glassHi);color:#fffaf0;border-color:var(--creamLine);box-shadow:0 0 16px rgba(255,230,160,.3)}
+button:focus-visible{outline-color:var(--cream)}
 </style>
 </head>
 <body>
