@@ -1211,30 +1211,64 @@ function drawHand(h){
   fxx.fillStyle = h.closed ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.14)'; fxx.fill();
   fxx.lineWidth = 2.5; fxx.strokeStyle = 'rgba(255,255,255,.85)'; fxx.stroke();
 }
-// once every cloud has been touched, any cloud still holding rain shows a small sulky face: "squeeze me"
+// a dark cloud nobody has touched, still keeping the sun away, gets a small crayon face: "squeeze me".
+// The lines are drawn with a slight wobble that re-draws a few times a second ("line boil"), like an animated sketch.
+let hdFade = 1;
+function hdRng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hdArc(cx, cy, rx, ry, a0, a1, n = 9){ const p = []; for (let i = 0; i <= n; i++){ const a = a0 + (a1 - a0) * i / n; p.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return p; }
+// one wobbly stroke: a few slightly different passes laid over each other, like pencil or crayon going over a line
+function hdLine(pts, {w = 2, col = '#3a4152', passes = 2, jit = 1, alpha = 1, rng, taper = false}){
+  fxx.strokeStyle = col; fxx.lineCap = fxx.lineJoin = 'round';
+  for (let k = 0; k < passes; k++){
+    const q = pts.map(([x, y]) => [x + (rng() - .5) * jit * 2, y + (rng() - .5) * jit * 2]);
+    fxx.globalAlpha = hdFade * alpha * (k ? .55 : 1);
+    if (taper){   // ink: thick in the middle, thin at the ends
+      for (let i = 1; i < q.length; i++){ const f = Math.sin(Math.PI * i / q.length); fxx.lineWidth = w * (.35 + .9 * f);
+        fxx.beginPath(); fxx.moveTo(q[i - 1][0], q[i - 1][1]); fxx.lineTo(q[i][0], q[i][1]); fxx.stroke(); }
+      continue;
+    }
+    fxx.lineWidth = w * (k ? .7 : 1); fxx.beginPath(); fxx.moveTo(q[0][0], q[0][1]);
+    for (let i = 1; i < q.length - 1; i++){ const mx = (q[i][0] + q[i + 1][0]) / 2, my = (q[i][1] + q[i + 1][1]) / 2; fxx.quadraticCurveTo(q[i][0], q[i][1], mx, my); }
+    const L = q[q.length - 1]; fxx.lineTo(L[0], L[1]); fxx.stroke();
+  }
+}
+// crayon fill: lots of short jittered strokes, so the paper shows through
+function hdScribble(cx, cy, rx, ry, col, rng, n = 9, w = 2, ang = -.5){
+  fxx.strokeStyle = col; fxx.lineCap = 'round'; fxx.lineWidth = w;
+  for (let i = 0; i < n; i++){
+    const u = (i / (n - 1) - .5) * 2, h = Math.sqrt(Math.max(0, 1 - u * u)) * ry;
+    const x = cx + u * rx * Math.cos(ang), y = cy + u * rx * Math.sin(ang) * .3;
+    fxx.globalAlpha = hdFade * (.45 + rng() * .3); fxx.beginPath();
+    fxx.moveTo(x + Math.sin(ang) * h + (rng() - .5) * 2, y - Math.cos(ang) * h * .9);
+    fxx.lineTo(x - Math.sin(ang) * h + (rng() - .5) * 2, y + Math.cos(ang) * h * .9); fxx.stroke();
+  }
+}
+const HD_INK = '#fbf6ec';   // faces only show on dark clouds, so they are drawn in soft chalk-white
+// crayon: chunky crayon strokes, round dot eyes, a pout and scribbled pink cheeks
+function crayonFace(x, y, r, rng, blink){
+  const c = HD_INK, w = Math.max(2.4, r * .03), j = r * .01;
+  for (const s of [-1, 1]){ const ex = x + s * r * .17, ey = y - r * .05;
+    if (blink < 1) hdLine([[ex - r * .045, ey], [ex + r * .045, ey]], {w, col: c, jit: j, rng, passes: 3});
+    else hdScribble(ex, ey, r * .035, r * .045, c, rng, 6, w * .8, -1.2); }
+  hdLine(hdArc(x, y + r * .15, r * .06, r * .04, Math.PI * 1.15, Math.PI * 1.85, 6), {w, col: c, jit: j, rng, passes: 3});
+  for (const s of [-1, 1]) hdScribble(x + s * r * .28, y + r * .07, r * .07, r * .04, '#f28fa3', rng, 8, w * .75);
+}
+
 function drawHintFaces(){
-  const all = story.state === 'gloomy' && clouds.length && clouds.every(c => c.touched), t = performance.now() / 1000;
+  // it shows once the person has wrung at least one cloud white, or after 10 s of gloom without doing so;
+  // once every cloud has been touched, any that still hold rain show it too
+  const t = performance.now() / 1000, boil = Math.floor(t * 4);   // lines re-drawn 4 times a second
+  const gloomy = story.state === 'gloomy', allTouched = clouds.every(c => c.touched);
+  const ready = gloomy && (clouds.some(c => c.heavy0 > 0 && c.heavyT <= 0) || story.t > 10);
   for (const c of clouds){
-    const want = all && c.heavyT > 0 && !c.held ? 1 : 0;
+    const want = gloomy && c.heavyT > 0 && !c.held && (allTouched || (ready && !c.touched)) ? 1 : 0;
     c.hintA = (c.hintA || 0) + (want - (c.hintA || 0)) * Math.min(1, sunDt * (want ? 1.5 : 5));
     if (c.hintA < .02) continue;
-    const r = c.R * c.sx, bob = Math.sin(t * .6 + c.phase) * 5 * U, x = c.x, y = c.y + bob - c.R * .02 * c.sy;
-    const blink = (t + c.phase) % 4.2 < .13 ? .15 : 1, ex = r * .17, ey = y - r * .05, er = r * .045;
-    fxx.save(); fxx.globalAlpha = c.hintA * .92;
-    fxx.fillStyle = 'rgba(255,170,185,.55)';                                     // rosy cheeks
-    for (const s of [-1, 1]){ fxx.beginPath(); fxx.ellipse(x + s * r * .27, y + r * .06, r * .075, r * .045, 0, 0, Math.PI * 2); fxx.fill(); }
-    fxx.fillStyle = 'rgb(48,56,74)';                                              // round eyes that blink now and then
-    for (const s of [-1, 1]){ fxx.beginPath(); fxx.ellipse(x + s * ex, ey, er, er * 1.15 * blink, 0, 0, Math.PI * 2); fxx.fill(); }
-    if (blink === 1){ fxx.fillStyle = 'rgba(255,255,255,.9)';
-      for (const s of [-1, 1]){ fxx.beginPath(); fxx.arc(x + s * ex + er * .35, ey - er * .4, er * .35, 0, Math.PI * 2); fxx.fill(); } }
-    fxx.strokeStyle = 'rgb(48,56,74)'; fxx.lineWidth = Math.max(1.5, r * .022); fxx.lineCap = 'round';
-    fxx.beginPath(); fxx.arc(x, y + r * .13, r * .055, Math.PI * 1.15, Math.PI * 1.85); fxx.stroke();   // a small pout
-    fxx.fillStyle = 'rgba(200,225,250,.95)';                                     // and one tear-drop of rain at the corner
-    const ty = ey + er * 1.6 + ((t * .5 + c.phase) % 1) * r * .08;
-    fxx.beginPath(); fxx.moveTo(x + ex + er * .6, ty - er * 1.1); fxx.quadraticCurveTo(x + ex + er * 1.25, ty, x + ex + er * .6, ty + er * .55);
-    fxx.quadraticCurveTo(x + ex - .05 * er, ty, x + ex + er * .6, ty - er * 1.1); fxx.fill();
-    fxx.restore();
+    const r = c.R * c.sx * 1.3, bob = Math.sin(t * .6 + c.phase) * 5 * U, x = c.x, y = c.y + bob - c.R * .02 * c.sy;
+    const blink = (t + c.phase) % 4.2 < .13 ? .15 : 1;
+    fxx.save(); hdFade = c.hintA * .92; crayonFace(x, y, r, hdRng(((c.seed * 1e4) | 0) + boil * 7919), blink, t); fxx.restore();
   }
+  hdFade = 1;
 }
 function drawFx(){
   fxx.clearRect(0, 0, W, H);
