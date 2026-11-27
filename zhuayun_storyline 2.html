@@ -915,7 +915,7 @@ opts.querySelectorAll('button').forEach(b => b.onclick = () => {
 const darkMood = () => story.mood === 'upset' || story.mood === 'anxious';
 function setFeeling(m){
   story.mood = m;
-  if (darkMood()){ goGloom(); ensureFace(); }
+  if (darkMood()) goGloom();
   else if (m === 'happy') goSun();
   else { story.state = 'clear'; clouds.forEach(c => c.heavyT = 0); setMusic('calm'); }
 }
@@ -940,13 +940,8 @@ function updateStory(dt){
     }
   }
   story.gloom = clouds.reduce((s, c) => s + c.heavy, 0) / clouds.length;
-  // squeezing every dark cloud white also brings the sun (works without the camera too)
+  // the only way to the sun from a dark sky: squeeze every dark cloud white (facial expressions no longer change the weather)
   if (story.state === 'gloomy' && story.t > 4 && clouds.every(c => c.heavyT <= 0 && c.heavy < .08)) goSun();
-  // the face: a smile or surprise brings the sun; sadness brings the dark clouds back
-  if (darkMood() && face.ready){
-    if (story.state !== 'sunshine' && face.joyT > .6) goSun();
-    else if (story.state === 'sunshine' && face.sadT > 1.5) goGloom();
-  }
   const target = story.state === 'sunshine' ? (story.t < 7 ? .85 : .4) : 0;
   story.sun += (target - story.sun) * Math.min(1, dt * (target > story.sun ? .45 : .35));   // the light eases in gently
 }
