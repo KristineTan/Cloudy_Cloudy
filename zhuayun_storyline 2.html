@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>抓云</title>
-<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Gochi+Hand&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<!-- 小赖字体 Xiaolai SC (OFL), served as unicode-range slices so only the characters used are downloaded -->
+<link href="https://cdn.jsdelivr.net/npm/@chinese-fonts/xiaolai@3.0.0/dist/Xiaolai/result.css" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#7fa9dc;font-family:Nunito,system-ui,sans-serif;color:#3d5a85}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
@@ -13,9 +15,14 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #bg{touch-action:none;cursor:grab}
 #intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#3f7fcb,#8fbbea 60%,#e3eef8);transition:opacity .9s}
 #intro.hide{opacity:0;pointer-events:none}
-.card{text-align:center;padding:24px;max-width:480px;color:#fff}
-h1{font-family:'ZCOOL KuaiLe',Nunito,sans-serif;font-weight:400;font-size:clamp(72px,11vw,124px);margin:0;line-height:1;text-shadow:0 8px 30px rgba(20,50,110,.35)}
-.sub{font-size:22px;font-weight:800;margin:10px 0 18px}
+.card{text-align:center;padding:24px;max-width:680px;color:#fff}
+h1{font-weight:400;margin:0 0 18px;line-height:1;text-shadow:0 8px 30px rgba(20,50,110,.35)}
+h1 .welcome{display:block;font-family:Mali,Nunito,sans-serif;font-weight:700;font-size:clamp(30px,5vw,46px);letter-spacing:.01em}
+h1 .name{display:block;font-family:'Gochi Hand',Nunito,cursive;font-size:clamp(54px,10vw,104px);margin-top:4px;white-space:nowrap}
+.xl{font-family:'Xiaolai SC',Nunito,system-ui,sans-serif}
+.card .sub{font-size:20px;line-height:1.6;margin:0 auto 26px;max-width:480px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
+button.xl{font-weight:400;font-size:19px}
+.ghost.xl{font-weight:400}
 .card p{font-size:17px;line-height:1.5;margin:0 0 26px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
 button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;min-height:48px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -55,12 +62,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div id="intro">
   <div class="card">
-    <h1>抓云</h1>
-    <div class="sub">伸手，抓一朵云</div>
-    <p>伸出手，把一朵云握在掌心，轻轻捏一捏。松开手，它就会飘回家。</p>
-    <button class="primary" id="go">打开摄像头</button><br>
-    <button class="ghost" id="mouse">用鼠标试试</button>
-    <div class="privacy">摄像头画面只留在这台设备上，不会被录下，也不会被上传。</div>
+    <h1><span class="welcome">Welcome to</span><span class="name">Cloudy_Cloudy</span></h1>
+    <p class="sub xl">伸出手，把一朵云握在掌心，轻轻捏一捏。<br>松开手，它就会飘回家。</p>
+    <button class="primary xl" id="go">打开摄像头</button><br>
+    <button class="ghost xl" id="mouse">用鼠标试试</button>
+    <div class="privacy xl">摄像头画面只留在这台设备上，不会被录下，也不会被上传。</div>
   </div>
 </div>
 
