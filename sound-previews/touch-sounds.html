@@ -135,15 +135,9 @@ const SOUNDS = [
   { id:'f-hands', group:'foam', name:'指缝间绵绵碎碎的温柔', tag:'绵密',
     desc:'更密一些、更酥一些，几乎没有一点尖细的声音，像把一团绵软轻轻揉碎在掌心。',
     play(t, k, pan){ foamStroke(FOAM.hands, t, k, pan); } },
-  { id:'f-spoon', group:'foam', name:'轻快地掠过一团绵软', tag:'轻快',
-    desc:'更轻快的一下，像从柔软里轻轻舀起一勺，多了一点湿润的细响。',
-    play(t, k, pan){ foamStroke(FOAM.spoon, t, k, pan); } },
   { id:'f-gentle', group:'foam', name:'最轻最慢的一次依偎', tag:'最安静',
     desc:'把第一种声音放慢、放轻，碎响更少，涌起得更久，是最安静的一次触碰。',
     play(t, k, pan){ foamStroke(FOAM.gentle, t, k, pan); } },
-  { id:'f-release', group:'foam', name:'按下去，又轻轻松开', tag:'一按一松',
-    desc:'先轻轻按下去，再慢慢松开，松开时有一小串细碎的轻响，像柔软舍不得放手。',
-    play(t, k, pan){ foamStroke(FOAM.mic, t, k * .9, pan); foamStroke(FOAM.lift, t + .5, k * .8, pan); } },
   { id:'now', name:'心事撞到柔软枕头', tag:'最初的声音',
     desc:'闷闷的、软软的一下，底下垫着一个轻轻的音符。单独听很温柔，连着戳几下会有一点像鼓点。',
     play(t, k, pan){ const n = src(brown, t, .9); const f = filt('lowpass', 770, .4); f.frequency.setValueAtTime(770, t); f.frequency.exponentialRampToValueAtTime(170, t + .6);
@@ -167,7 +161,7 @@ const SOUNDS = [
     play(t, k, pan){ const base = 10 + (Math.random() * 3 | 0); [0, 1, 2].forEach(i => { const tt = t + i * .055 + Math.random() * .02, o = ac.createOscillator(); o.frequency.value = note(base + i * 2);
       const g = ac.createGain(); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.022 * k, tt + .02); g.gain.exponentialRampToValueAtTime(.0001, tt + .9);
       o.connect(g); out(g, .75, pan + (i - 1) * .2); o.start(tt); o.stop(tt + 1); }); } },
-  { id:'bowl', name:'一声温暖的余音慢慢晕开', tag:'悠长',
+  { id:'bowl', name:'颂钵的悠长', tag:'悠长',
     desc:'一声柔和温暖的音，慢慢浮现而不是敲响，尾音悠长。最像冥想，但因为有旋律，也最容易被注意到。',
     play(t, k, pan){ const f0 = note(Math.random() * 5 | 0) * 2; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05 * k, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
       [[1, 1], [2.01, .18]].forEach(([m, a]) => { const o = ac.createOscillator(); o.frequency.value = f0 * m; const og = ac.createGain(); og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + 2.5); });

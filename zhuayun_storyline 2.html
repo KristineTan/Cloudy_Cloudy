@@ -387,15 +387,9 @@ const TOUCH = [
   { id:'f-hands', group:'foam', name:'指缝间绵绵碎碎的温柔', tag:'38:00',
     desc:'Denser and more crumbly, with almost no high sound at all. Built from the hands squishing the green and white foam.',
     play(t, k, pan){ foamStroke(FOAM.hands, t, k, pan); } },
-  { id:'f-spoon', group:'foam', name:'轻快地掠过一团绵软', tag:'11:00',
-    desc:'A quicker scoop with a bit more wet crackle. Built from the wooden spoon moving through the cream.',
-    play(t, k, pan){ foamStroke(FOAM.spoon, t, k, pan); } },
   { id:'f-gentle', group:'foam', name:'最轻最慢的一次依偎', tag:'calmest',
     desc:'The foam-on-the-mic sound, slowed down and softened. Fewer crackles and a longer swell, for the calmest touch.',
     play(t, k, pan){ foamStroke(FOAM.gentle, t, k, pan); } },
-  { id:'f-release', group:'foam', name:'按下去，又轻轻松开', tag:'two parts',
-    desc:'A press followed by a short, crackly lift as the foam lets go, the way the recording sounds when fingers pull back out.',
-    play(t, k, pan){ foamStroke(FOAM.mic, t, k * .9, pan); foamStroke(FOAM.lift, t + .5, k * .8, pan); } },
   { id:'now', name:'心事撞到柔软枕头', tag:'original',
     desc:'The first touch sound: a low, cushioned thump with a soft note under it.',
     play(t, k, pan, pitch){ fwump(k, pitch, panX(pan)); } },
@@ -417,7 +411,7 @@ const TOUCH = [
     play(t, k, pan){ const base = 10 + (Math.random() * 3 | 0); [0, 1, 2].forEach(i => { const tt = t + i * .055 + Math.random() * .02, o = ac.createOscillator(); o.frequency.value = scaleNote(base + i * 2);
       const g = ac.createGain(); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.022 * k, tt + .02); g.gain.exponentialRampToValueAtTime(.0001, tt + .9);
       o.connect(g); tOut(g, .75, pan + (i - 1) * .2); o.start(tt); o.stop(tt + 1); }); } },
-  { id:'bowl', name:'一声温暖的余音慢慢晕开', tag:'tonal',
+  { id:'bowl', name:'颂钵的悠长', tag:'tonal',
     desc:'One soft, warm tone that fades in instead of striking, with a long gentle tail. The most meditative option, but it is musical, so it is the most noticeable.',
     play(t, k, pan){ const f0 = scaleNote(Math.random() * 5 | 0) * 2; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05 * k, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
       [[1, 1], [2.01, .18]].forEach(([m, a]) => { const o = ac.createOscillator(); o.frequency.value = f0 * m; const og = ac.createGain(); og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + 2.5); });
@@ -1267,7 +1261,7 @@ document.getElementById('go').onclick = async () => {
 /* ----- the cloud-sound picker ----- */
 {
   const btn = document.getElementById('tsBtn'), panel = document.getElementById('tsPanel'), listEl = document.getElementById('tsList');
-  const short = {'f-mic':'深深地、慢慢地，带着细细的湿润', 'f-hands':'更密、更酥，像揉碎的绵软', 'f-spoon':'轻轻一舀，带一点湿润的轻响', 'f-gentle':'最柔、最慢的一下', 'f-release':'一按，一松，带一串细碎的轻响', 'now':'闷闷地、软软地落下', 'breath':'轻轻一拂，沙沙作响', 'cotton':'最安静的一缕丝滑', 'bubble':'圆圆的、轻轻上扬', 'sparkle':'三声细小清亮的叮', 'bowl':'温暖的一声，慢慢淡去'};
+  const short = {'f-mic':'深深地、慢慢地，带着细细的湿润', 'f-hands':'更密、更酥，像揉碎的绵软', 'f-gentle':'最柔、最慢的一下', 'now':'闷闷地、软软地落下', 'breath':'轻轻一拂，沙沙作响', 'cotton':'最安静的一缕丝滑', 'bubble':'圆圆的、轻轻上扬', 'sparkle':'三声细小清亮的叮', 'bowl':'温暖的一声，慢慢淡去'};
   const render = () => {
     listEl.textContent = ''; let grp = null;
     TOUCH.forEach(o => {
