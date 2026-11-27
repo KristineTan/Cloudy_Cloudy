@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>抓云</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Pinyon+Script&family=Playfair+Display:wght@900&family=Noto+Serif+SC:wght@500&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-<!-- 小赖字体 Xiaolai SC (OFL), served as unicode-range slices so only the characters used are downloaded -->
-<link href="https://cdn.jsdelivr.net/npm/@chinese-fonts/xiaolai@3.0.0/dist/Xiaolai/result.css" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#7fa9dc;font-family:Nunito,system-ui,sans-serif;color:#3d5a85}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
@@ -31,13 +29,12 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 .title .d{display:block;font:900 clamp(62px,9.2vw,120px)/.85 'Playfair Display',serif;letter-spacing:-.03em;margin:-.1em 0 0 .5em}
 .card .sub{font:500 18px/1.9 'Noto Serif SC','Songti SC',serif;margin:0 auto 28px;max-width:520px;color:#fff8e2;text-shadow:0 0 10px rgba(255,230,170,.45)}
 #intro .primary{background:rgba(255,246,207,.06);color:var(--glow);border:1px solid #fff2c4;box-shadow:0 0 24px rgba(255,230,160,.35);
-  font:400 19px 'Xiaolai SC',Nunito,sans-serif;letter-spacing:.12em;padding:10px 34px;transition:background .3s,box-shadow .3s}
+  font:500 19px 'Noto Serif SC','Songti SC',serif;letter-spacing:.16em;padding:10px 34px;transition:background .3s,box-shadow .3s}
 #intro .primary:hover{background:rgba(255,246,207,.16);box-shadow:0 0 34px rgba(255,230,160,.55);transform:none}
-#intro .ghost,#intro .privacy{color:#fff2c4;font-family:'Xiaolai SC',Nunito,sans-serif}
-#intro .ghost{font-size:15px;font-weight:400}
-#intro .privacy{opacity:.75}
+#intro .privacy{color:#fff2c4;font-family:'Noto Serif SC','Songti SC',serif;font-size:15px}
+#intro .privacy{opacity:.85;margin-top:22px;text-wrap:balance}
 #intro button:focus-visible{outline-color:var(--glow)}
-@media (max-width:600px){#intro .card{padding:16px}.title .s{font-size:19vw;margin-left:-.7em}.title .d{font-size:17vw;margin-left:.3em}.card .sub{font-size:15.5px}#intro .privacy{font-size:12.5px}}
+@media (max-width:600px){#intro .card{padding:16px}.title .s{font-size:19vw;margin-left:-.7em}.title .d{font-size:17vw;margin-left:.3em}.card .sub{font-size:15.5px}#intro .privacy{font-size:13.5px}}
 .card p{font-size:17px;line-height:1.5;margin:0 0 26px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
 button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;min-height:48px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -79,8 +76,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="card">
     <h1 class="title"><span class="w">Welcome</span><span class="w">to</span><span class="name" aria-label="Cloudy_Cloudy"><span class="s">Cloudy</span><span class="d">Cloudy</span></span></h1>
     <p class="sub">伸出手，把一朵云握在掌心，轻轻捏一捏。<br>松开手，它就会飘回家。</p>
-    <button class="primary" id="go">打开摄像头</button><br>
-    <button class="ghost" id="mouse">用鼠标试试</button>
+    <button class="primary" id="go">走进云里</button>
     <div class="privacy">摄像头画面只留在这台设备上，不会被录下，也不会被上传。</div>
   </div>
 </div>
@@ -1346,7 +1342,7 @@ function startMouse(){
   initAudio(); mode = 'mouse'; intro.classList.add('hide'); feelEl.classList.add('show');
   setHint('按住一朵云就能抓住它，再拖到任何地方', 7000);
 }
-document.getElementById('mouse').onclick = startMouse;
+// No mouse button on the landing page any more: a failed or refused camera falls back to mouse mode (see #go).
 document.getElementById('go').onclick = async () => {
   initAudio(); intro.classList.add('hide'); setHint('云朵正在醒来…');
   try {
