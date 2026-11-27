@@ -628,7 +628,7 @@ function addDent(c, x, y, depth, rad){
 }
 function grab(h, c, ax, ay){
   if (!c || c.held) return;
-  c.held = h; h.cloud = c; c.ox = c.x - ax; c.oy = c.y - ay;
+  c.held = h; h.cloud = c; c.ox = c.x - ax; c.oy = c.y - ay; c.touched = true;
   c.wv += 7; touchSound(.9, .9 + Math.random() * .25, c.x);
   if (!caughtOnce){ caughtOnce = true; setHint(mode === 'cam' ? '再握紧一点，就能把雨拧出来。张开手，放它走' : '按得越久，捏得越紧。松开，就放它走', 6000); }
 }
@@ -768,7 +768,7 @@ function step(dt, t){
       c.x = nx; c.y = ny; sqT = h.s;
       if (h.s > .7){
         c.wring += dt;
-        if (c.wring > 1){
+        if (c.wring > .5){
           const n = dt * 70 * (.5 + h.s) * rainOf(c).rain; for (let k = 0; k < Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); k++) spawnDrop(c, true);
           if (Math.random() < dt * 1.5) drip(c.x);
           drainGloom(c, dt, h.s);
@@ -922,7 +922,7 @@ function setFeeling(m){
 function goGloom(){
   // a mixed sky: black storm clouds alongside dark and grey ones, so their rain can be told apart
   const mix = [1, .7, .4, 1, .7].slice(0, clouds.length).sort(() => Math.random() - .5);
-  story.state = 'gloomy'; story.t = 0; clouds.forEach((c, i) => c.heavyT = c.heavy0 = mix[i % mix.length]); setMusic('gloom'); face.joyT = face.sadT = 0; }
+  story.state = 'gloomy'; story.t = 0; clouds.forEach((c, i) => { c.heavyT = c.heavy0 = mix[i % mix.length]; c.touched = false; c.hintA = 0; }); setMusic('gloom'); face.joyT = face.sadT = 0; }
 function goSun(){
   if (story.state === 'sunshine') return;
   story.state = 'sunshine'; story.t = 0; clouds.forEach(c => c.heavyT = 0); setMusic('sun'); sunSwell(); face.joyT = face.sadT = 0;
@@ -984,9 +984,10 @@ function processFace(res, dt){
 // squeezing a heavy cloud until it rains drains its gloom; it whitens as the rain falls
 function drainGloom(c, dt, s){
   if (!(c.heavyT > 0)) return;
-  // darker clouds hold more water, so they take longer to wring out: grey ~1.5 s, dark ~4 s, black ~9 s of squeezing
+  // darker clouds hold more water, so they take a little longer: with a firm grip (and the .5 s before the
+  // rain starts) grey clears in ~2.2 s, dark in ~2.6 s, black in ~3 s
   const h0 = c.heavy0 || c.heavyT;
-  c.heavyT = Math.max(0, c.heavyT - dt * .3 * (.6 + s) / (1 + 3 * h0 * h0));
+  c.heavyT = Math.max(0, c.heavyT - dt * (h0 / (1.2 + 1.3 * h0)) * (.6 + s) / 1.5);
   if (c.heavyT === 0){ c.wv += 6; clearNote(c.x); }
 }
 function drawStoryLight(){
@@ -1210,6 +1211,31 @@ function drawHand(h){
   fxx.fillStyle = h.closed ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.14)'; fxx.fill();
   fxx.lineWidth = 2.5; fxx.strokeStyle = 'rgba(255,255,255,.85)'; fxx.stroke();
 }
+// once every cloud has been touched, any cloud still holding rain shows a small sulky face: "squeeze me"
+function drawHintFaces(){
+  const all = story.state === 'gloomy' && clouds.length && clouds.every(c => c.touched), t = performance.now() / 1000;
+  for (const c of clouds){
+    const want = all && c.heavyT > 0 && !c.held ? 1 : 0;
+    c.hintA = (c.hintA || 0) + (want - (c.hintA || 0)) * Math.min(1, sunDt * (want ? 1.5 : 5));
+    if (c.hintA < .02) continue;
+    const r = c.R * c.sx, bob = Math.sin(t * .6 + c.phase) * 5 * U, x = c.x, y = c.y + bob - c.R * .02 * c.sy;
+    const blink = (t + c.phase) % 4.2 < .13 ? .15 : 1, ex = r * .17, ey = y - r * .05, er = r * .045;
+    fxx.save(); fxx.globalAlpha = c.hintA * .92;
+    fxx.fillStyle = 'rgba(255,170,185,.55)';                                     // rosy cheeks
+    for (const s of [-1, 1]){ fxx.beginPath(); fxx.ellipse(x + s * r * .27, y + r * .06, r * .075, r * .045, 0, 0, Math.PI * 2); fxx.fill(); }
+    fxx.fillStyle = 'rgb(48,56,74)';                                              // round eyes that blink now and then
+    for (const s of [-1, 1]){ fxx.beginPath(); fxx.ellipse(x + s * ex, ey, er, er * 1.15 * blink, 0, 0, Math.PI * 2); fxx.fill(); }
+    if (blink === 1){ fxx.fillStyle = 'rgba(255,255,255,.9)';
+      for (const s of [-1, 1]){ fxx.beginPath(); fxx.arc(x + s * ex + er * .35, ey - er * .4, er * .35, 0, Math.PI * 2); fxx.fill(); } }
+    fxx.strokeStyle = 'rgb(48,56,74)'; fxx.lineWidth = Math.max(1.5, r * .022); fxx.lineCap = 'round';
+    fxx.beginPath(); fxx.arc(x, y + r * .13, r * .055, Math.PI * 1.15, Math.PI * 1.85); fxx.stroke();   // a small pout
+    fxx.fillStyle = 'rgba(200,225,250,.95)';                                     // and one tear-drop of rain at the corner
+    const ty = ey + er * 1.6 + ((t * .5 + c.phase) % 1) * r * .08;
+    fxx.beginPath(); fxx.moveTo(x + ex + er * .6, ty - er * 1.1); fxx.quadraticCurveTo(x + ex + er * 1.25, ty, x + ex + er * .6, ty + er * .55);
+    fxx.quadraticCurveTo(x + ex - .05 * er, ty, x + ex + er * .6, ty - er * 1.1); fxx.fill();
+    fxx.restore();
+  }
+}
 function drawFx(){
   fxx.clearRect(0, 0, W, H);
   // rain: thin, fast, slanted streaks of varying weight, with small splashes at the bottom
@@ -1225,6 +1251,7 @@ function drawFx(){
     for (const b of p.bits){ fxx.beginPath(); fxx.arc(b.x, b.y, 1.1, 0, Math.PI * 2); fxx.fill(); }
   }
   fxx.globalAlpha = 1;
+  drawHintFaces();
   for (const q of touchGlow){
     const g = fxx.createRadialGradient(q.x, q.y, 0, q.x, q.y, 16 * U + 6);
     g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
