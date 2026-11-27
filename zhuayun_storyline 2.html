@@ -798,7 +798,7 @@ function step(dt, t){
     c.sqx += (sqxT - c.sqx) * Math.min(1, dt * (sqxT > c.sqx ? 12 : 1.3));
     c.wv += (-180 * c.w - 8 * c.wv) * dt; c.w += c.wv * dt;
     c.hover += ((c.near && !c.held ? 1 : 0) - c.hover) * Math.min(1, dt * 6);
-    c.dark += (Math.max((c.heavy || 0) * .78, clamp((c.wring - .6) * .5, 0, .55) * (story.state === 'gloomy' ? .35 : 1)) - c.dark) * Math.min(1, dt * 2);
+    c.dark += ((c.heavy || 0) * .78 - c.dark) * Math.min(1, dt * 2);   // only the water a cloud holds darkens it; squeezing never does
     c.sx = 1 + .26 * c.sq - .38 * c.sqx + .06 * c.w + .04 * c.hover;
     c.sy = 1 - .32 * c.sq + .28 * c.sqx - .06 * c.w + .04 * c.hover;
     for (const d of c.dents) d.z *= Math.exp(-dt * 1.1);
@@ -882,7 +882,7 @@ const WIND = .1, splashes = []; let frameN = 0;
 // nimbostratus gives steady rain (~1-4 mm/h), cumulonimbus pours (10-50+ mm/h) with bigger drops.
 // On screen that is compressed to ~7x so white clouds still give a little when wrung.
 const CLOUD_TYPES = [   // at = how dark the cloud is (c.heavy), rain = drops x, drop = drop size x
-  {at: 0,   name: 'white cumulus',      rain: .4,  drop: .6},
+  {at: 0,   name: 'white cumulus',      rain: .06, drop: .55},   // just a few stray drops when wrung
   {at: .4,  name: 'grey stratocumulus', rain: .9,  drop: .8},
   {at: .7,  name: 'dark nimbostratus',  rain: 1.6, drop: 1},
   {at: 1,   name: 'black cumulonimbus', rain: 2.8, drop: 1.35},
@@ -922,7 +922,7 @@ function setFeeling(m){
 function goGloom(){
   // a mixed sky: black storm clouds alongside dark and grey ones, so their rain can be told apart
   const mix = [1, .7, .4, 1, .7].slice(0, clouds.length).sort(() => Math.random() - .5);
-  story.state = 'gloomy'; story.t = 0; clouds.forEach((c, i) => c.heavyT = mix[i % mix.length]); setMusic('gloom'); face.joyT = face.sadT = 0; }
+  story.state = 'gloomy'; story.t = 0; clouds.forEach((c, i) => c.heavyT = c.heavy0 = mix[i % mix.length]); setMusic('gloom'); face.joyT = face.sadT = 0; }
 function goSun(){
   if (story.state === 'sunshine') return;
   story.state = 'sunshine'; story.t = 0; clouds.forEach(c => c.heavyT = 0); setMusic('sun'); sunSwell(); face.joyT = face.sadT = 0;
@@ -989,7 +989,9 @@ function processFace(res, dt){
 // squeezing a heavy cloud until it rains drains its gloom; it whitens as the rain falls
 function drainGloom(c, dt, s){
   if (!(c.heavyT > 0)) return;
-  c.heavyT = Math.max(0, c.heavyT - dt * .2 * (.6 + s));
+  // darker clouds hold more water, so they take longer to wring out: grey ~1.5 s, dark ~4 s, black ~9 s of squeezing
+  const h0 = c.heavy0 || c.heavyT;
+  c.heavyT = Math.max(0, c.heavyT - dt * .3 * (.6 + s) / (1 + 3 * h0 * h0));
   if (c.heavyT === 0){ c.wv += 6; clearNote(c.x); }
 }
 function drawStoryLight(){
