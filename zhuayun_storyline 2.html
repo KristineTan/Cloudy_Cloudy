@@ -50,9 +50,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #feel{position:fixed;top:16px;left:16px;display:none;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 290px);background:rgba(255,255,255,.74);backdrop-filter:blur(10px);padding:8px 10px 8px 18px;border-radius:999px;font-size:17px;font-weight:600;color:#3d5a85;box-shadow:0 6px 20px rgba(30,50,90,.14)}
 #feel.show{display:flex}
 #blank{background:none;padding:2px 6px;min-height:34px;border-radius:8px;font-size:17px;font-weight:800;color:#3d6db0;border-bottom:2px solid #9db6dc;border-radius:0;min-width:84px}
-#opts{display:flex;gap:6px;flex-wrap:wrap}#opts[hidden]{display:none}
-#opts button{font-size:15px;font-weight:700;padding:6px 14px;min-height:36px;background:#fff;color:#3d6db0;box-shadow:0 2px 8px rgba(30,50,90,.12)}
-#opts button:hover,#opts button[aria-pressed=true]{background:#3d6db0;color:#fff}
+#opts,#after{display:flex;gap:6px;flex-wrap:wrap}#opts[hidden],#after[hidden],#blank[hidden]{display:none}
+#opts button,#after button{font-size:15px;font-weight:700;padding:6px 14px;min-height:36px;background:#fff;color:#3d6db0;box-shadow:0 2px 8px rgba(30,50,90,.12)}
+#opts button:hover,#opts button[aria-pressed=true],#after button:hover{background:#3d6db0;color:#fff}
 #bar button{background:rgba(255,255,255,.72);backdrop-filter:blur(8px);color:#3d6db0;padding:10px 18px;font-size:14px;min-height:40px}
 #tsPanel{position:fixed;top:66px;right:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 90px);overflow:auto;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);border-radius:20px;padding:16px;box-shadow:0 12px 34px rgba(30,50,90,.22);color:#3d5a85;z-index:5}
 #tsPanel[hidden]{display:none}
@@ -90,7 +90,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div id="tsList"></div>
 </div>
 <div id="feel" role="group" aria-label="你现在的感受"><span id="feelQ">我现在感到</span><button id="blank" aria-haspopup="true">______</button>
-  <div id="opts"><button data-m="upset">难过</button><button data-m="calm">平静</button><button data-m="happy">开心</button><button data-m="anxious">焦虑</button></div></div>
+  <div id="opts"><button data-m="upset">难过</button><button data-m="calm">平静</button><button data-m="happy">开心</button><button data-m="anxious">焦虑</button></div>
+  <div id="after" hidden><button data-a="good">嗯嗯！雨过天晴的感觉</button><button data-a="more">没捏爽 还想再抓几朵云</button></div></div>
 
 <script type="module">
 {
@@ -924,14 +925,23 @@ function splash(d){
 }
 const story = {mood: null, state: 'clear', t: 0, gloom: 0, sun: 0};
 const feelEl = document.getElementById('feel'), blank = document.getElementById('blank'), opts = document.getElementById('opts');
-blank.onclick = () => { opts.hidden = !opts.hidden; };
+blank.onclick = () => { if (feelQ.textContent !== '我现在感到'){ feelQ.textContent = '我现在感到'; blank.textContent = '______'; opts.hidden = false; return; } opts.hidden = !opts.hidden; };
+// after the sun comes back: "现在好些了吗？" with two answers
+const after = document.getElementById('after'), feelQ = document.getElementById('feelQ');
+let lastMoodText = '______';
+function askAfter(){ feelQ.textContent = '现在好些了吗？'; blank.hidden = true; opts.hidden = true; after.hidden = false; }
+after.querySelectorAll('button').forEach(b => b.onclick = () => {
+  after.hidden = true; blank.hidden = false;
+  if (b.dataset.a === 'good'){ blank.textContent = b.textContent; feelChime('happy'); }   // stay in the sunshine
+  else { feelQ.textContent = '我现在感到'; blank.textContent = lastMoodText; goGloom(); }   // a fresh sky of dark clouds to squeeze
+});
 opts.querySelectorAll('button').forEach(b => b.onclick = () => {
   opts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  blank.textContent = b.textContent; opts.hidden = true; initAudio(); setFeeling(b.dataset.m); feelChime(b.dataset.m);
+  blank.textContent = lastMoodText = b.textContent; opts.hidden = true; initAudio(); setFeeling(b.dataset.m); feelChime(b.dataset.m);
 });
 const darkMood = () => story.mood === 'upset' || story.mood === 'anxious';
 function setFeeling(m){
-  story.mood = m; document.getElementById('feelQ').textContent = '我现在感到';
+  story.mood = m; feelQ.textContent = '我现在感到'; after.hidden = true; blank.hidden = false;
   if (darkMood()) goGloom();
   else if (m === 'happy') goSun();
   else { story.state = 'clear'; clouds.forEach(c => c.heavyT = 0); setMusic('calm'); }
@@ -943,8 +953,7 @@ function goGloom(){
 function goSun(){
   if (story.state === 'sunshine') return;
   if (story.state === 'gloomy'){   // the sun came out after the dark clouds were wrung out: gently ask again
-    document.getElementById('feelQ').textContent = '现在好些了吗？'; blank.textContent = '______';
-    opts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', false));
+    askAfter();
   }
   story.state = 'sunshine'; story.t = 0; clouds.forEach(c => c.heavyT = 0); setMusic('sun'); sunSwell(); face.joyT = face.sadT = 0;
 }
