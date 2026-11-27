@@ -527,7 +527,24 @@ function nextChord(){
   });
   music.next = t + 14 + Math.random() * 6;
 }
-let thunderAt = 0, sparkAt = 0;
+// birdsong: a few small, distant birds that sing in clear and sunny skies and fall quiet under dark clouds
+function chirp(t, f0, f1, dur, vol, x){
+  const o = ac.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const v = ac.createOscillator(), vg = ac.createGain(); v.frequency.value = 28 + Math.random() * 12; vg.gain.value = f0 * .012; v.connect(vg).connect(o.frequency);
+  const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.02, dur * .25)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 5200;
+  o.connect(g).connect(f); out(f, .55, x); o.start(t); o.stop(t + dur + .05); v.start(t); v.stop(t + dur + .05);
+}
+function birdCall(t, x, vol){
+  const k = .88 + Math.random() * .24, c = (a, b, s, d, v = 1) => chirp(t + s, a * k, b * k, d, vol * v, x);
+  switch (Math.random() * 4 | 0){
+    case 0: c(3300, 2500, 0, .17); c(2700, 2050, .22, .24, .8); break;                                   // a sweet "tee-oo"
+    case 1: { const n = 5 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) c(4100, 3500, i * .065, .05, .55 + .45 * Math.sin(Math.PI * (i + 1) / (n + 1))); break; }   // a tiny trill
+    case 2: c(2300, 2950, 0, .2); c(2500, 3150, .32, .2, .85); break;                                     // a rising whistle, asked twice
+    default: [3500, 3150, 2800].forEach((fr, i) => c(fr, fr * 1.08, i * .15, .11, 1 - i * .15));          // three falling notes
+  }
+}
+let thunderAt = 0, sparkAt = 0, birdAt = 0;
 function setMusic(m){
   if (!music) return; const t = ac.currentTime, set = m === 'gloom' ? 'gloom' : 'calm';
   if (set !== music.set){ music.set = set; music.idx = 0; music.next = Math.min(music.next, t + .8); }
@@ -549,6 +566,15 @@ function audioTick(){
   music.touchG.gain.setTargetAtTime(.08 * touch, t, .15); music.touchF.frequency.setTargetAtTime(420 + 900 * touch, t, .2);
   music.anxG.gain.setTargetAtTime(story.mood === 'anxious' ? .02 * story.gloom : 0, t, .8);
   if (story.mood === 'upset' && story.gloom > .4 && thunderAt && t > thunderAt){ rumble(story.gloom); thunderAt = t + 20 + Math.random() * 20; }
+  if (story.state !== 'gloomy' && story.gloom < .15){
+    if (!birdAt) birdAt = t + 2 + Math.random() * 3;
+    else if (t > birdAt){
+      const sunny = story.state === 'sunshine', x = Math.random() * W;
+      birdCall(t, x, sunny ? .018 : .012);
+      if (Math.random() < (sunny ? .45 : .25)) birdCall(t + .9 + Math.random() * .8, W - x, (sunny ? .018 : .012) * .7);   // another bird answers
+      birdAt = t + (sunny ? 3 + Math.random() * 4 : 7 + Math.random() * 8);
+    }
+  } else birdAt = 0;
   if (story.state === 'sunshine' && story.t < 18 && sparkAt && t > sparkAt){ bell(scaleNote(10 + (Math.random() * 6 | 0)), t, .022, 3, Math.random() * W, .8); sparkAt = t + 1.5 + Math.random() * 3; }
 }
 document.getElementById('snd').onclick = e => {
@@ -921,8 +947,8 @@ function updateStory(dt){
     if (story.state !== 'sunshine' && face.joyT > .6) goSun();
     else if (story.state === 'sunshine' && face.sadT > 1.5) goGloom();
   }
-  const target = story.state === 'sunshine' ? (story.t < 7 ? 1 : .45) : 0;
-  story.sun += (target - story.sun) * Math.min(1, dt * (target > story.sun ? .7 : .35));
+  const target = story.state === 'sunshine' ? (story.t < 7 ? .85 : .4) : 0;
+  story.sun += (target - story.sun) * Math.min(1, dt * (target > story.sun ? .45 : .35));   // the light eases in gently
 }
 
 /* ----- face reading (on-device; only while 'upset' or 'anxious' is chosen) ----- */
@@ -995,7 +1021,7 @@ const glints = [];
 let raysT = 0, sunLayerOn = false, rayTick = 0;
 const sunPos = () => [W * .86, -H * .07];
 // keep the light gentle: over the camera it must not wash out or tint the person's face
-const sunLevel = () => mode === 'cam' ? .4 : .7;
+const sunLevel = () => mode === 'cam' ? .32 : .55;
 function buildRays(t, s){
   const w = Math.max(2, Math.round(W * RAY_S)), h = Math.max(2, Math.round(H * RAY_S));
   if (rayA.width !== w || rayA.height !== h){ rayA.width = rayB.width = w; rayA.height = rayB.height = h; }
@@ -1067,19 +1093,19 @@ function drawSunlight(t, dt, s){
   bx.save(); bx.globalCompositeOperation = 'screen';
   // diffuse after-rain glow: the wet air scatters the low warm sun into a wide, soft halo
   const halo = bx.createRadialGradient(sx, sy, 0, sx, sy, D * .95);
-  halo.addColorStop(0, `rgba(255,240,215,${.4 * s})`); halo.addColorStop(.18, `rgba(255,228,195,${.16 * s})`);
-  halo.addColorStop(.45, `rgba(255,222,190,${.05 * s})`); halo.addColorStop(1, 'rgba(255,220,190,0)');
+  halo.addColorStop(0, `rgba(255,244,226,${.22 * s})`); halo.addColorStop(.18, `rgba(255,236,212,${.08 * s})`);
+  halo.addColorStop(.45, `rgba(255,232,206,${.025 * s})`); halo.addColorStop(1, 'rgba(255,220,190,0)');
   bx.fillStyle = halo; bx.fillRect(0, 0, W, H);
   // the shafts themselves, with a slow breathing shimmer
   if (!rayCanvas || (rayTick++ & 1)) rayCanvas = buildRays(t, s);   // the light drifts slowly, so every other frame is enough
-  const ra = s * (.95 + .05 * Math.sin(t * .7)) * 1.6;   // brighter than one pass can give, so lay it twice
+  const ra = s * (.95 + .05 * Math.sin(t * .7)) * 1.15;   // soft and airy: the shafts should feel like light, not a filter
   bx.imageSmoothingQuality = 'high';
   bx.globalAlpha = Math.min(1, ra); bx.drawImage(rayCanvas, 0, 0, W, H);
   if (ra > 1){ bx.globalAlpha = ra - 1; bx.drawImage(rayCanvas, 0, 0, W, H); }
   // low mist rising off wet ground, lit warm from the side
   bx.globalAlpha = 1;
   const mist = bx.createLinearGradient(0, H * .55, 0, H);
-  mist.addColorStop(0, 'rgba(255,236,214,0)'); mist.addColorStop(1, `rgba(255,242,228,${(.1 + .02 * Math.sin(t * .25)) * s})`);
+  mist.addColorStop(0, 'rgba(255,236,214,0)'); mist.addColorStop(1, `rgba(255,244,232,${(.06 + .015 * Math.sin(t * .25)) * s})`);
   bx.fillStyle = mist; bx.fillRect(0, H * .55, W, H * .45);
   bx.restore();
 }
@@ -1091,10 +1117,10 @@ function drawSunFront(t, dt, s){
   sxx.restore(); sunLayerOn = true;
   if (!rayCanvas) return;
   sxx.save(); sxx.globalCompositeOperation = 'lighter';
-  sxx.globalAlpha = .55 * Math.min(1, s * 1.2); sxx.drawImage(rayCanvas, 0, 0, W, H);
+  sxx.globalAlpha = .28 * Math.min(1, s * 1.2); sxx.drawImage(rayCanvas, 0, 0, W, H);
   sxx.globalAlpha = 1;
   const bloom = sxx.createRadialGradient(sx, sy, 0, sx, sy, D * .32);
-  bloom.addColorStop(0, `rgba(255,248,230,${.55 * s})`); bloom.addColorStop(.4, `rgba(255,226,180,${.18 * s})`); bloom.addColorStop(1, 'rgba(255,220,170,0)');
+  bloom.addColorStop(0, `rgba(255,250,238,${.34 * s})`); bloom.addColorStop(.4, `rgba(255,236,204,${.09 * s})`); bloom.addColorStop(1, 'rgba(255,220,170,0)');
   sxx.fillStyle = bloom; sxx.fillRect(0, 0, W, H);
   sxx.restore();
   drawMotes(sxx, rayCanvas, t, s);
@@ -1131,7 +1157,7 @@ function drawClouds(t){
   sampleRoom();
   if (!glOK){ drawCPU(t); return; }
   gl.uniform3f(loc.uAmb, amb[0], amb[1], amb[2]);
-  { const g = story.gloom, sn = story.sun, base = [1.25, 1.2, 1.125], dim = [.52, .57, .68], gold = [1.62, 1.26, .82];
+  { const g = story.gloom, sn = story.sun, base = [1.25, 1.2, 1.125], dim = [.52, .57, .68], gold = [1.4, 1.3, 1.1];   // a light warm touch on the clouds, not an orange cast
     const L = base.map((v, i) => { const a = v + (dim[i] - v) * g; return a + (gold[i] - a) * sn; });
     gl.uniform4f(loc.uLight, L[0], L[1], L[2], 1 - .35 * g + .15 * sn); }
   const order = clouds.filter(c => !c.held).concat(clouds.filter(c => c.held)).slice(0, MAXC);
