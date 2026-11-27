@@ -85,13 +85,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div id="hint" class="hide"></div>
 <div id="note"></div>
-<div id="bar"><button id="tsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tsPanel">云的声音</button><button id="snd">声音：开</button></div>
+<div id="bar"><button id="tsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tsPanel">云的声音</button><button id="snd" aria-label="声音：开" title="声音：开">🔊</button></div>
 <div id="tsPanel" role="dialog" aria-label="选择触碰云朵的声音" hidden>
   <div class="tsHead">哪一种最像云？</div>
   <div class="tsSub">选一个，点一下就能听到。之后每次碰到云，都会是这个声音。</div>
   <div id="tsList"></div>
 </div>
-<div id="feel" role="group" aria-label="你现在的感受"><span>我现在感到</span><button id="blank" aria-haspopup="true">______</button>
+<div id="feel" role="group" aria-label="你现在的感受"><span id="feelQ">我现在感到</span><button id="blank" aria-haspopup="true">______</button>
   <div id="opts"><button data-m="upset">难过</button><button data-m="calm">平静</button><button data-m="happy">开心</button><button data-m="anxious">焦虑</button></div></div>
 
 <script type="module">
@@ -599,7 +599,7 @@ function audioTick(){
 document.getElementById('snd').onclick = e => {
   initAudio(); soundOn = !soundOn;
   if (master) master.gain.setTargetAtTime(soundOn ? VOL : 0, ac.currentTime, .4);   // fade, never cut
-  e.target.textContent = soundOn ? '声音：开' : '声音：关';
+  const b = e.currentTarget; b.textContent = soundOn ? '🔊' : '🔇'; b.title = b.ariaLabel = soundOn ? '声音：开' : '声音：关';
 };
 
 /* ================= clouds ================= */
@@ -933,7 +933,7 @@ opts.querySelectorAll('button').forEach(b => b.onclick = () => {
 });
 const darkMood = () => story.mood === 'upset' || story.mood === 'anxious';
 function setFeeling(m){
-  story.mood = m;
+  story.mood = m; document.getElementById('feelQ').textContent = '我现在感到';
   if (darkMood()) goGloom();
   else if (m === 'happy') goSun();
   else { story.state = 'clear'; clouds.forEach(c => c.heavyT = 0); setMusic('calm'); }
@@ -944,6 +944,10 @@ function goGloom(){
   story.state = 'gloomy'; story.t = 0; clouds.forEach((c, i) => { c.heavyT = c.heavy0 = mix[i % mix.length]; c.touched = false; c.hintA = 0; }); setMusic('gloom'); face.joyT = face.sadT = 0; }
 function goSun(){
   if (story.state === 'sunshine') return;
+  if (story.state === 'gloomy'){   // the sun came out after the dark clouds were wrung out: gently ask again
+    document.getElementById('feelQ').textContent = '现在好些了吗？'; blank.textContent = '______';
+    opts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', false));
+  }
   story.state = 'sunshine'; story.t = 0; clouds.forEach(c => c.heavyT = 0); setMusic('sun'); sunSwell(); face.joyT = face.sadT = 0;
 }
 function updateStory(dt){
