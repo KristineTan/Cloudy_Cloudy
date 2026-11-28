@@ -33,6 +33,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #intro .primary:hover{background:rgba(255,246,207,.16);box-shadow:0 0 34px rgba(255,230,160,.55);transform:none}
 #intro .privacy{color:#fff2c4;font-family:var(--serif);font-size:15px}
 #intro .privacy{opacity:.85;margin-top:22px;text-wrap:balance}
+#intro .privacy.phones{margin-top:8px}
 #intro button:focus-visible{outline-color:var(--glow)}
 @media (max-width:600px){#intro .card{padding:16px}.title .s{font-size:19vw;margin-left:-.7em}.title .d{font-size:17vw;margin-left:.3em}.card .sub{font-size:15.5px}#intro .privacy{font-size:13.5px}}
 .card p{font-size:17px;line-height:1.5;margin:0 0 26px;text-shadow:0 1px 8px rgba(20,50,110,.3)}
@@ -132,6 +133,7 @@ html[lang=en] #tsList button span{font-style:italic;letter-spacing:0}
     <p class="sub" data-i18n-html="sub"></p>
     <button class="primary" id="go" data-i18n="go"></button>
     <div class="privacy" data-i18n="privacy"></div>
+    <div class="privacy phones" data-i18n="phones"></div>
   </div>
   <nav id="lang" aria-label="Language / 语言"><button data-lang="zh" lang="zh-CN">中文</button><i>/</i><button data-lang="en" lang="en">English</button></nav>
 </div>
@@ -150,7 +152,7 @@ html[lang=en] #tsList button span{font-style:italic;letter-spacing:0}
 
 <script type="module">
 // ---- words in both languages. English is the default; ?lang=zh (or the 中文 switch) shows Chinese ----
-const I18N = {"zh": {"title": "抓云","sub": "伸出手，把一朵云握在掌心，轻轻捏一捏。<br>松开手，它就会飘上天。","go": "走进云里","privacy": "摄像头画面只留在这台设备上，不会被录下，也不会被上传。","tsBtn": "云的声音","sndOn": "声音：开","sndOff": "声音：关","tsAria": "选择触碰云朵的声音","tsHead": "哪一种最像云？","tsSub": "选一个，点一下就能听到。之后每次碰到云，都会是这个声音。","feelAria": "你现在的感受","feelQ": "我现在感到","upset": "难过","calm": "平静","happy": "开心","anxious": "焦虑","good": "嗯嗯！雨过天晴的感觉","more": "没捏爽 还想再抓几朵云","afterQ": "现在好些了吗？","glLost": "显卡需要歇一会儿，云朵切换到了备用模式。","n_f-mic": "慢慢陷进湿润的云里","n_f-hands": "指缝间绵绵碎碎的温柔","n_now": "心事撞到柔软枕头","n_bubble": "一颗小气泡慢慢浮上来","n_sparkle": "雾里闪过三点微光","n_bowl": "颂钵的悠长","s_f-mic": "深深地、慢慢地，带着细细的湿润","s_f-hands": "更密、更酥，像揉碎的绵软","s_now": "闷闷地、软软地落下","s_bubble": "圆圆的、轻轻上扬","s_sparkle": "三声细小清亮的叮","s_bowl": "温暖的一声，慢慢淡去","gFoam": "绵软如泡沫","gAir": "轻柔如空气","caughtCam": "再握紧一点，就能把雨拧出来。张开手，放它走","caughtMouse": "按得越久，捏得越紧。松开，就放它走","faceFail": "表情识别没能加载。把乌云都捏白，太阳就会出来。","glFail": "显卡画不出立体的云朵，已切换到备用模式。","mouseHint": "按住一朵云就能抓住它，再拖到任何地方","waking": "云朵正在醒来…","camFail": "没能打开摄像头，先用鼠标试试吧","camHint": "摸一摸、戳一戳、弹一弹云朵。握拳或捏一下，就能抓住一朵","handFail": "手势识别没能加载（请检查网络），鼠标依然可以用","noGL": "这个浏览器关闭了 3D 图形，云朵处于备用模式。在 Chrome 设置里打开硬件加速，云会更绵软。"},"en": {"title": "Cloudy_Cloudy","sub": "Reach out and hold a cloud in your palm, give it a gentle squeeze. Let go and it will drift away.","go": "Step into the clouds","privacy": "Your camera stays on this device. Nothing is recorded, nothing is uploaded.","tsBtn": "Cloud sounds","sndOn": "Sound: on","sndOff": "Sound: off","tsAria": "Choose the sound of touching a cloud","tsHead": "Which one sounds most like a cloud?","tsSub": "Tap one to hear it. Every cloud you touch will sound just like that.","feelAria": "How you feel right now","feelQ": "Right now I feel","upset": "sad","calm": "calm","happy": "happy","anxious": "anxious","good": "Mm-hm! Like clear skies after rain","more": "Not yet","afterQ": "Feeling a little better now?","glLost": "Your graphics card needs a little rest, so the clouds have switched to backup mode.","n_f-mic": "Sinking slowly into a dewy cloud","n_f-hands": "Soft crumbs of tenderness between your fingers","n_now": "A heavy heart landing on a soft pillow","n_bubble": "A little bubble drifting up","n_sparkle": "Three glimmers in the mist","n_bowl": "The long hum of a singing bowl","s_f-mic": "deep and slow, with a fine dewy hush","s_f-hands": "denser and crumblier, like torn-up fluff","s_now": "a muffled, soft little landing","s_bubble": "round, rising gently","s_sparkle": "three tiny, clear chimes","s_bowl": "one warm tone, slowly fading","gFoam": "Soft as foam","gAir": "Light as air","caughtCam": "Squeeze a little tighter to wring out the rain. Open your hand to let it go","caughtMouse": "The longer you press, the tighter the squeeze. Let go to set it free","faceFail": "Face reading couldn't load. Squeeze every dark cloud white, and the sun will come out.","glFail": "Your graphics card can't draw 3D clouds, so they've switched to backup mode.","mouseHint": "Press and hold a cloud to catch it, then drag it anywhere","waking": "The clouds are waking up…","camFail": "Couldn't open the camera. Try your mouse for now","camHint": "Stroke, poke and flick the clouds. Make a fist or pinch to catch one","handFail": "Hand tracking couldn't load (check your connection). Your mouse still works","noGL": "This browser has 3D graphics turned off, so the clouds are in backup mode. Turn on hardware acceleration in Chrome settings and they'll feel softer."}};
+const I18N = {"zh": {"title": "抓云","sub": "伸出手，把一朵云握在掌心，轻轻捏一捏。<br>松开手，它就会飘上天。","go": "走进云里","privacy": "摄像头画面只留在这台设备上，不会被录下，也不会被上传。","phones": "建议佩戴耳机","tsBtn": "云的声音","sndOn": "声音：开","sndOff": "声音：关","tsAria": "选择触碰云朵的声音","tsHead": "哪一种最像云？","tsSub": "选一个，点一下就能听到。之后每次碰到云，都会是这个声音。","feelAria": "你现在的感受","feelQ": "我现在感到","upset": "难过","calm": "平静","happy": "开心","anxious": "焦虑","good": "嗯嗯！雨过天晴的感觉","more": "没捏爽 还想再抓几朵云","afterQ": "现在好些了吗？","glLost": "显卡需要歇一会儿，云朵切换到了备用模式。","n_f-mic": "慢慢陷进湿润的云里","n_f-hands": "指缝间绵绵碎碎的温柔","n_now": "心事撞到柔软枕头","n_bubble": "一颗小气泡慢慢浮上来","n_sparkle": "雾里闪过三点微光","n_bowl": "颂钵的悠长","s_f-mic": "深深地、慢慢地，带着细细的湿润","s_f-hands": "更密、更酥，像揉碎的绵软","s_now": "闷闷地、软软地落下","s_bubble": "圆圆的、轻轻上扬","s_sparkle": "三声细小清亮的叮","s_bowl": "温暖的一声，慢慢淡去","gFoam": "绵软如泡沫","gAir": "轻柔如空气","caughtCam": "再握紧一点，就能把雨拧出来。张开手，放它走","caughtMouse": "按得越久，捏得越紧。松开，就放它走","faceFail": "表情识别没能加载。把乌云都捏白，太阳就会出来。","glFail": "显卡画不出立体的云朵，已切换到备用模式。","mouseHint": "按住一朵云就能抓住它，再拖到任何地方","waking": "云朵正在醒来…","camFail": "没能打开摄像头，先用鼠标试试吧","camHint": "摸一摸、戳一戳、弹一弹云朵。握拳或捏一下，就能抓住一朵","handFail": "手势识别没能加载（请检查网络），鼠标依然可以用","noGL": "这个浏览器关闭了 3D 图形，云朵处于备用模式。在 Chrome 设置里打开硬件加速，云会更绵软。"},"en": {"title": "Cloudy_Cloudy","sub": "Reach out and hold a cloud in your palm, give it a gentle squeeze. Let go and it will drift away.","go": "Step into the clouds","privacy": "Your camera stays on this device. Nothing is recorded, nothing is uploaded.","phones": "Best with headphones","tsBtn": "Cloud sounds","sndOn": "Sound: on","sndOff": "Sound: off","tsAria": "Choose the sound of touching a cloud","tsHead": "Which one sounds most like a cloud?","tsSub": "Tap one to hear it. Every cloud you touch will sound just like that.","feelAria": "How you feel right now","feelQ": "Right now I feel","upset": "sad","calm": "calm","happy": "happy","anxious": "anxious","good": "Mm-hm! Like clear skies after rain","more": "Not yet","afterQ": "Feeling a little better now?","glLost": "Your graphics card needs a little rest, so the clouds have switched to backup mode.","n_f-mic": "Sinking slowly into a dewy cloud","n_f-hands": "Soft crumbs of tenderness between your fingers","n_now": "A heavy heart landing on a soft pillow","n_bubble": "A little bubble drifting up","n_sparkle": "Three glimmers in the mist","n_bowl": "The long hum of a singing bowl","s_f-mic": "deep and slow, with a fine dewy hush","s_f-hands": "denser and crumblier, like torn-up fluff","s_now": "a muffled, soft little landing","s_bubble": "round, rising gently","s_sparkle": "three tiny, clear chimes","s_bowl": "one warm tone, slowly fading","gFoam": "Soft as foam","gAir": "Light as air","caughtCam": "Squeeze a little tighter to wring out the rain. Open your hand to let it go","caughtMouse": "The longer you press, the tighter the squeeze. Let go to set it free","faceFail": "Face reading couldn't load. Squeeze every dark cloud white, and the sun will come out.","glFail": "Your graphics card can't draw 3D clouds, so they've switched to backup mode.","mouseHint": "Press and hold a cloud to catch it, then drag it anywhere","waking": "The clouds are waking up…","camFail": "Couldn't open the camera. Try your mouse for now","camHint": "Stroke, poke and flick the clouds. Make a fist or pinch to catch one","handFail": "Hand tracking couldn't load (check your connection). Your mouse still works","noGL": "This browser has 3D graphics turned off, so the clouds are in backup mode. Turn on hardware acceleration in Chrome settings and they'll feel softer."}};
 let lang = new URLSearchParams(location.search).get('lang') === 'zh' ? 'zh' : 'en';
 const t = key => I18N[lang][key] ?? I18N.zh[key];
 function applyLang(){
@@ -173,6 +175,25 @@ applyLang();
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+// The vision engine (~10 MB of wasm) and the models (hands ~8 MB, face ~4 MB) are fetched once and shared.
+// We start loading them while the landing page is still up, so "waking up" after the camera opens is short.
+let visionP = null, handsP = null, faceP = null;
+const vision = () => visionP || (visionP = (async () => {
+  const m = await import(MP + '/vision_bundle.mjs');
+  return {m, fs: await m.FilesetResolver.forVisionTasks(MP + '/wasm')};
+})().catch(e => { visionP = null; throw e; }));
+const loadHands = () => handsP || (handsP = (async () => {
+  const {m, fs} = await vision();
+  const opts = d => ({baseOptions: {modelAssetPath: MODEL, delegate: d}, runningMode: 'VIDEO', numHands: 2});
+  try { return await m.HandLandmarker.createFromOptions(fs, opts('GPU')); }
+  catch(e) { return await m.HandLandmarker.createFromOptions(fs, opts('CPU')); }
+})().catch(e => { handsP = null; throw e; }));
+const loadFace = () => faceP || (faceP = (async () => {
+  const {m, fs} = await vision();
+  const opts = d => ({baseOptions: {modelAssetPath: FACE_MODEL, delegate: d}, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true});
+  try { return await m.FaceLandmarker.createFromOptions(fs, opts('GPU')); }
+  catch(e) { return await m.FaceLandmarker.createFromOptions(fs, opts('CPU')); }
+})().catch(e => { faceP = null; throw e; }));
 const MAXC = 6;            // max clouds the shader handles
 let GL_SCALE = 0.5;        // clouds are soft, so render at half resolution (drops further on slow laptops)
 const note = t => { document.getElementById('note').textContent = t; };
@@ -1046,13 +1067,8 @@ const face = {ready: false, base: null, n: 0, joy: 0, sad: 0, joyT: 0, sadT: 0};
 async function ensureFace(){
   if (faceLm || faceLoading || mode !== 'cam') return;
   faceLoading = true;
-  try {
-    const {FilesetResolver, FaceLandmarker} = await import(MP + '/vision_bundle.mjs');
-    const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
-    const opts = d => ({baseOptions: {modelAssetPath: FACE_MODEL, delegate: d}, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true});
-    try { faceLm = await FaceLandmarker.createFromOptions(fs, opts('GPU')); }
-    catch(e) { faceLm = await FaceLandmarker.createFromOptions(fs, opts('CPU')); }
-  } catch(e) { note(t('faceFail')); }
+  try { faceLm = await loadFace(); }   // usually already warmed up in the background (see the start section)
+  catch(e) { note(t('faceFail')); }
   faceLoading = false;
 }
 function processFace(res, dt){
@@ -1380,6 +1396,8 @@ function startMouse(){
 // No mouse button on the landing page any more: a failed or refused camera falls back to mouse mode (see #go).
 document.getElementById('go').onclick = async () => {
   initAudio(); onLanding = false; intro.classList.add('hide'); setHint(t('waking'));
+  const handsReady = loadHands();   // already loading since the landing page; ask for the camera at the same time
+  handsReady.catch(() => {});
   try {
     const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 1280}, height: {ideal: 720}, facingMode: 'user'}, audio: false});
     video.srcObject = stream; await video.play(); mode = 'cam'; feelEl.classList.add('show');
@@ -1387,16 +1405,16 @@ document.getElementById('go').onclick = async () => {
     mode = 'mouse'; setHint(t('camFail'), 7000); return;
   }
   try {
-    const {FilesetResolver, HandLandmarker} = await import(MP + '/vision_bundle.mjs');
-    const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
-    const opts = d => ({baseOptions: {modelAssetPath: MODEL, delegate: d}, runningMode: 'VIDEO', numHands: 2});
-    try { landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
-    catch(e) { landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
+    landmarker = await handsReady;
     setHint(t('camHint'), 9000);
   } catch(e) {
     setHint(t('handFail'), 8000);
   }
 };
+
+// Warm up hand tracking right away while the visitor reads the landing page, then the face model a bit later,
+// so neither has to download after the camera turns on. Failures here are quiet; #go and ensureFace retry.
+setTimeout(() => { loadHands().then(() => setTimeout(() => loadFace().catch(() => {}), 1500), () => {}); }, 400);
 
 /* ----- the cloud-sound picker ----- */
 {
