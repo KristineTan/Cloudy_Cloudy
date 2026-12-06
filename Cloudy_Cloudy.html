@@ -697,12 +697,14 @@ function makeCloud(x, y, R){
   return {x, y, vx: 0, vy: 0, R, seed, billows, home: y, sq: 0, sqx: 0, w: 0, wv: 0, hover: 0, held: null,
           ox: 0, oy: 0, phase: Math.random() * 6.28, wring: 0, dark: 0, dents: [], sx: 1, sy: 1, lastBump: 0};
 }
-const bandY = R => Math.max(R * .95 + 12, H * (.17 + Math.random() * .12));
+// clouds live in the top part of the screen: over a camera picture that is where the sky (or the ceiling) is,
+// so they never sit on the horizon, the trees or the person's head
+const bandY = R => Math.max(R * .95 + 12, H * (.11 + Math.random() * .09));
 function spawn(){
   clouds.length = 0; const n = W >= 1700 ? 5 : 4;
   for (let i = 0; i < n; i++){
-    const R = (135 + Math.random() * 40) * U;
-    const y = Math.max(R * .95 + 12, H * (i % 2 ? .34 : .19) + (Math.random() - .5) * 30 * U);
+    const R = (120 + Math.random() * 35) * U;
+    const y = Math.max(R * .95 + 12, H * (i % 2 ? .24 : .13) + (Math.random() - .5) * 24 * U);
     clouds.push(makeCloud(W * (i + .5) / n + (Math.random() - .5) * 40 * U, y, R));
   }
 }
@@ -881,7 +883,7 @@ function step(dt, t){
       c.vx *= Math.exp(-dt * 1.3);
       c.vx += Math.sin(t * .15 + c.phase) * 3 * U * dt;
       if (onLanding) c.vx += (Math.sin(t * .17 + c.phase) * 110 * U - c.vx) * Math.min(1, dt * .8);   // a slow sway you can see through the glow
-      const tv = clamp((c.home + (c.heavy || 0) * H * .07 - c.y) * .5, -55 * U, 25 * U);   // heavy clouds sag
+      const tv = clamp((c.home + (c.heavy || 0) * H * .05 - c.y) * .7, -110 * U, 25 * U);   // heavy clouds sag a little; let go low, a cloud lifts back up quickly
       c.vy += (tv - c.vy) * Math.min(1, dt * 1.1);
       c.x += c.vx * dt; c.y += c.vy * dt;
       const m = c.R * .9;
